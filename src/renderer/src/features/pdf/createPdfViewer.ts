@@ -194,6 +194,7 @@ export function createPdfViewer({
     onError
   })
   const chat = createChatSelection({
+    source,
     viewer,
     eventBus,
     container,

@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PDFViewer, EventBus } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs'
 import type { ChatAttachment, ChatDocument, DocumentSource, PdfRect } from '../../../../shared/ai'
+import type { PdfSource } from '../../../../shared/contracts'
 import { normalizedRect } from './annotations/geometry'
 import type { PageAnnotations } from './annotations/pageAnnotations'
 import { prepareChatDocument, regionText, regionImage } from './chatDocument'
@@ -11,6 +12,7 @@ type Options = {
   eventBus: EventBus
   container: HTMLDivElement
   signal: AbortSignal
+  source: PdfSource
   document(): PDFDocumentProxy | null
   annotations: PageAnnotations
   release(page: PDFPageProxy): void
@@ -22,6 +24,7 @@ export function createChatSelection({
   eventBus,
   container,
   signal,
+  source,
   document,
   annotations,
   release,
@@ -230,7 +233,7 @@ export function createChatSelection({
         if (!pdf) throw new Error('Wait for the PDF to finish opening.')
         const combined = AbortSignal.any([signal, requestSignal])
         indexSignal = combined
-        pendingIndex = prepareChatDocument(pdf, file, combined, progress, release)
+        pendingIndex = prepareChatDocument(pdf, file, combined, progress, release, source)
           .then((result) => {
             indexed = result
             return result

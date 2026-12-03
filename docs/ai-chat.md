@@ -60,7 +60,7 @@ rendering proceed a page at a time, with progress and cancellation. A SHA-256 ha
 PDF bytes, the PDF.js version and the index format identifies a persistent cache entry. Reopening
 an unchanged PDF reuses saved passages and coordinates, including after app restart, without
 extracting text or rendering every page again. Cache hits return only document metadata to the renderer; passages remain in SQLite.
-The byte hash still requires reading the PDF.
+For PDFs opened from disk, the main process hashes the viewer's file snapshot as a stream.
 Changed bytes or an updated indexing engine require analysis again; annotation-only changes can
 still resolve to the same content version and retain valid conversations. Opening a PDF alone
 starts no AI indexing or cloud request. Markdown, math and chat UI code are loaded when chat is first opened.
@@ -134,6 +134,8 @@ images. Conversation deletion removes its messages and selections. The shared lo
 remains reusable. No chat synchronization is provided. Chat data is local application data;
 credentials are separately encrypted using Electron `safeStorage` and written atomically with
 0600 permissions. Unsupported or plaintext-only system credential storage is rejected.
+When macOS asks Sunny to access **Sunny Safe Storage**, choose **Always Allow** to remember
+the authorization for that build. An ad hoc-signed update can require approval again.
 
 Content versions hash extracted text/geometry and annotation-free rendered page pixels. Rendered
 pages are capped at four million pixels for bounded memory, so this is a content/appearance

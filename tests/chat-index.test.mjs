@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -53,9 +54,20 @@ test('PDF index survives restart and invalidates when the file or engine changes
     }
   }
   let bytes = new Uint8Array([1, 2, 3])
-  const pdf = { numPages: 1, getData: async () => bytes, getPage: async () => page }
+  const pdf = {
+    numPages: 1,
+    getData: async () => {
+      throw new Error('Chat must not load the entire PDF into PDF.js to look up its saved index')
+    },
+    getPage: async () => page
+  }
+  const fileSource = { kind: 'file', url: 'lepis-pdf://document/fixture', length: bytes.length }
   globalThis.window = {
     lepis: {
+      hashPdfSource: async (url) => {
+        assert.equal(url, fileSource.url)
+        return createHash('sha256').update(bytes).digest('hex')
+      },
       ai: {
         openDocument: (key, file) => service.openDocument(key, file),
         index: (document) => {
@@ -71,13 +83,14 @@ test('PDF index survives restart and invalidates when the file or engine changes
     }
   }
   const file = { name: 'test.pdf', path: '/test.pdf' }
-  const prepare = () =>
+  const prepare = (source = fileSource) =>
     prepareChatDocument(
       pdf,
       file,
       new AbortController().signal,
       () => {},
-      () => {}
+      () => {},
+      source
     )
   const first = await prepare()
   service.dispose()
@@ -89,6 +102,7 @@ test('PDF index survives restart and invalidates when the file or engine changes
   assert.deepEqual(await prepare(), first)
   assert.equal(renders, 1, 'restart must skip rendering previously indexed pages')
   assert.equal(writes, 1, 'cache hits must not resend or revalidate passages')
+  assert.deepEqual(await prepare({ kind: 'memory', data: bytes.slice().buffer }), first)
   bytes = new Uint8Array([1, 2, 4])
   const changed = await prepare()
   assert.equal(renders, 2, 'changed file bytes must be reindexed')

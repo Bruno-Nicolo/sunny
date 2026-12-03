@@ -11,6 +11,7 @@ import type {
   DocumentSource,
   PdfRect
 } from '../../../../shared/ai'
+import type { PdfSource } from '../../../../shared/contracts'
 import type { Annotation } from './annotations/model'
 import { paintAnnotations } from './annotations/pageAnnotations'
 
@@ -76,10 +77,15 @@ export async function prepareChatDocument(
   file: Pick<ChatDocument, 'path' | 'name'>,
   signal: AbortSignal,
   progress: (page: number, total: number) => void,
-  release: (page: PDFPageProxy) => void
+  release: (page: PDFPageProxy) => void,
+  source: PdfSource
 ): Promise<ChatDocument> {
   signal.throwIfAborted()
-  const indexKey = `pdf-index-1:${pdfjsVersion}:${await digest(await document.getData())}`
+  const hash =
+    source.kind === 'file'
+      ? await window.lepis.hashPdfSource(source.url)
+      : await digest(new Uint8Array(source.data))
+  const indexKey = `pdf-index-1:${pdfjsVersion}:${hash}`
   signal.throwIfAborted()
   const cached = await window.lepis.ai.openDocument(indexKey, file)
   signal.throwIfAborted()

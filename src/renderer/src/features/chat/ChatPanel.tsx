@@ -209,7 +209,7 @@ export function ChatPanel({
           if (requestRef.current) void window.lepis.ai.stop(requestRef.current)
         }
         setDocument(null)
-        setIndexProgress('Preparing document…')
+        setIndexProgress('Checking saved PDF index…')
         if (!viewer) throw new Error('Wait for the PDF to finish opening.')
         const value = await viewer.prepareChatDocument(
           { name: tab.name, path: tab.path },

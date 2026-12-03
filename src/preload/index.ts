@@ -46,6 +46,7 @@ const api: LepisApi = {
   listDownloadPdfs: () => ipcRenderer.invoke('pdf:list-downloads'),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   readPdf: (path: string) => ipcRenderer.invoke('pdf:read', path),
+  hashPdfSource: (url) => ipcRenderer.invoke('pdf:hash-source', url),
   releasePdfSource: (source) => ipcRenderer.invoke('pdf:release-source', source),
   statPdf: (path: string) => ipcRenderer.invoke('pdf:stat', path),
   savePdf: (payload) => ipcRenderer.invoke('pdf:save', payload),

@@ -8,7 +8,7 @@ import type {
   SavePdfDraftRequest,
   SessionState
 } from '../shared/contracts'
-import { releasePdfSource } from './pdf-sources'
+import { hashPdfSource, releasePdfSource } from './pdf-sources'
 import { deleteBackup, readPdf, savePdf, statPdf, writePdfCopy } from './pdf-files'
 import { choosePdfCopyPath, openPdfDialog } from './pdf-dialogs'
 import { createDraftStore } from './drafts'
@@ -35,6 +35,14 @@ export function registerIpc(): void {
   ipcMain.handle('pdf:open-dialog', () => openPdfDialog(getMainWindow()))
   ipcMain.handle('pdf:list-downloads', () => listDownloadPdfs(app.getPath('downloads')))
   ipcMain.handle('pdf:read', (_event, filePath: string) => readPdf(filePath))
+  ipcMain.handle('pdf:hash-source', (event, url: string) => {
+    if (
+      event.sender !== getMainWindow()?.webContents ||
+      event.senderFrame !== event.sender.mainFrame
+    )
+      throw new Error('Untrusted PDF request.')
+    return hashPdfSource(url)
+  })
   ipcMain.handle('pdf:release-source', (_event, source: PdfSource) => releasePdfSource(source))
   ipcMain.handle('pdf:stat', (_event, filePath: string) => statPdf(filePath))
   ipcMain.handle('pdf:save', (_event, payload: SavePdfRequest) => savePdf(payload, userDataPath))

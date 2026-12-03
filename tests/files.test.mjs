@@ -35,9 +35,13 @@ for (const name of [
 const { readPdf, statPdf, savePdf, writePdfCopy, deleteBackup } = await import(
   pathToFileURL(join(modulesPath, 'pdf-files.mjs')).href
 )
-const { createPdfResponse, createPdfSource, releasePdfSource, releaseAllPdfSources } = await import(
-  pathToFileURL(join(modulesPath, 'pdf-sources.mjs')).href
-)
+const {
+  createPdfResponse,
+  createPdfSource,
+  hashPdfSource,
+  releasePdfSource,
+  releaseAllPdfSources
+} = await import(pathToFileURL(join(modulesPath, 'pdf-sources.mjs')).href)
 const { writeFileAtomically } = await import(
   pathToFileURL(join(modulesPath, 'atomic-write.mjs')).href
 )
@@ -330,6 +334,10 @@ test('PDF ranges use a stable snapshot, survive original replacement and disappe
     Buffer.from(await (await createPdfResponse(new Request(pdf.source.url))).arrayBuffer()),
     original
   )
+  assert.equal(
+    await hashPdfSource(pdf.source.url),
+    createHash('sha256').update(original).digest('hex')
+  )
   const invalid = await createPdfResponse(
     new Request(pdf.source.url, { headers: { Range: 'bytes=999999-1000000' } })
   )
@@ -340,6 +348,7 @@ test('PDF ranges use a stable snapshot, survive original replacement and disappe
   )
   await releasePdfSource(pdf.source)
   assert.equal((await createPdfResponse(new Request(pdf.source.url))).status, 404)
+  await assert.rejects(hashPdfSource(pdf.source.url), /source was closed/)
 })
 
 test('closing sources cancels in-flight snapshots and permits reopening afterward', async (t) => {

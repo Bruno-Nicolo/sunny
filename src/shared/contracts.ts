@@ -71,6 +71,7 @@ export interface LepisApi {
   listDownloadPdfs(): Promise<SuggestedPdf[]>
   getPathForFile(file: File): string
   readPdf(path: string): Promise<OpenedPdf>
+  hashPdfSource(url: string): Promise<string>
   releasePdfSource(source: PdfSource): Promise<void>
   statPdf(path: string): Promise<PdfFileStats>
   savePdf(payload: SavePdfRequest): Promise<PdfFileStats>

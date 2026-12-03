@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto'
-import { rmSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream, rmSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
@@ -90,6 +90,15 @@ export async function releaseAllPdfSources(): Promise<void> {
       releasePdfSource({ kind: 'file', url, length: sources.get(url)!.originalStats.size })
     )
   )
+}
+
+/** Hash the same immutable snapshot that the viewer is reading. */
+export async function hashPdfSource(url: string): Promise<string> {
+  const source = sources.get(url)
+  if (!source) throw new Error('The PDF source was closed.')
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(source.path)) hash.update(chunk)
+  return hash.digest('hex')
 }
 
 // Serve only registered PDFs; open descriptors belong to the cancellable response stream.
