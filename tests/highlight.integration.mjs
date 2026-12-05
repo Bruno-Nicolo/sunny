@@ -488,14 +488,24 @@ app
       })
       await new Promise((resolve) => setTimeout(resolve, 16))
     }
+    const preview = "document.querySelector('.lepisFreehandPreview polyline')?.points"
+    await waitFor(`${preview}.numberOfItems > 2`)
+    await waitFor(`${preview}.numberOfItems === 2`)
+    const endpoint = await evaluate(`${preview}.getItem(1).x`)
+    win.webContents.sendInputEvent({ type: 'mouseMove', x: blank.x + 95, y: blank.y - 19 })
+    await waitFor(`${preview}.numberOfItems === 2 && ${preview}.getItem(1).x > ${endpoint}`)
     win.webContents.sendInputEvent({
       type: 'mouseUp',
       button: 'left',
-      x: blank.x + 80,
+      x: blank.x + 95,
       y: blank.y - 19,
       clickCount: 1
     })
     await waitFor(`document.querySelectorAll('.visible .freehandHighlight').length === 1`)
+    const drawnPath =
+      "document.querySelector('.visible .lepisHighlightDrawing .lepisFreehandStroke')"
+    assert.match(await evaluate(`${drawnPath}.getAttribute('d')`), /^M[^ ]+ L[^ ]+$/)
+    console.log('PASS: holding straightens a curved highlight and the endpoint follows the pointer')
     assert.equal(
       await evaluate(
         `getComputedStyle(document.querySelector('.visible .lepisHighlightDrawing .lepisFreehandStroke')).opacity`
@@ -572,6 +582,7 @@ app
       win.reload()
     })
     await waitFor(`document.querySelectorAll('.visible .freehandHighlight').length === 1`)
+    assert.match(await evaluate(`${drawnPath}.getAttribute('d')`), /^M[^ ]+ L[^ ]+$/)
     const reopened = await strokeBounds()
     assert.equal(
       await evaluate(
@@ -650,6 +661,11 @@ app
       clickCount: 1
     })
     await waitFor(`document.querySelectorAll('.visible .freehandHighlight').length === 2`)
+    assert.ok(
+      await evaluate(`Array.from(document.querySelectorAll('.visible .lepisHighlightDrawing .lepisFreehandStroke'))
+        .some(path => (path.getAttribute('d').match(/L/g) ?? []).length > 1)`),
+      'Releasing without a hold must keep the original stroke samples'
+    )
     assert.equal(await evaluate('window.getSelection().isCollapsed'), true)
     assert.ok(
       (await darkPixels()) >= beforeStroke * 0.95,
