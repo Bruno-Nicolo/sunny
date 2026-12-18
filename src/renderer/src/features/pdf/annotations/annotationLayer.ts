@@ -434,8 +434,10 @@ export class AnnotationLayer {
     button.type = 'button'
     button.setAttribute('aria-label', 'Open note')
     button.className = cn(
-      buttonVariants({ variant: 'outline', size: 'icon-xs' }),
-      'lepisNoteEditor absolute z-[6] touch-none cursor-grab transition-[color,background-color,border-color,box-shadow] active:cursor-grabbing [&.selectedEditor]:border-ring [&.selectedEditor]:bg-accent'
+      buttonVariants({ size: 'icon-xs' }),
+      'lepisNoteEditor absolute z-[6] touch-none cursor-grab shadow-xs transition-[color,background-color,border-color,box-shadow] active:cursor-grabbing',
+      'border border-[#a68d54] bg-[#f7eab0] text-black hover:bg-[#f2df94] focus-visible:border-[#806749] focus-visible:ring-[#806749]/60',
+      '[&.selectedEditor]:outline-2 [&.selectedEditor]:outline-offset-2 [&.selectedEditor]:outline-[#806749] [&.selectedEditor]:outline-solid'
     )
     const icon = document.createElement('span')
     icon.className = 'pointer-events-none size-[65%] bg-current'
