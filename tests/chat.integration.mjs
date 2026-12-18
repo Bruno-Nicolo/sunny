@@ -91,6 +91,23 @@ const dragChatFiles = (type, target = 'textarea') =>
     target.dispatchEvent(new DragEvent(${JSON.stringify(type)}, {bubbles:true, cancelable:true, dataTransfer:transfer}));
   })()`)
 
+async function editConversationTitle(text, key) {
+  await click('Rename conversation')
+  await waitFor(`document.activeElement?.getAttribute('aria-label') === 'Conversation title'`)
+  await evaluate(`(async () => {
+    const input = document.activeElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await Promise.resolve();
+    const key = ${JSON.stringify(key ?? null)};
+    if (key) {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    } else {
+      input.blur();
+    }
+  })()`)
+}
+
 function pdf(text) {
   const stream = `BT /F1 20 Tf 72 700 Td (${text}) Tj 0 -50 Td (A second passage about plant cells.) Tj ET`
   return createPdf([
@@ -852,28 +869,17 @@ app
     assert.equal(await copyChatText('Copy message', 'Message copied'), 'Explain photosynthesis')
     assert.match(await copyChatText('Copy answer', 'Answer copied'), /The document discusses/)
     console.log('PASS: aligned messages, collapsible response activity and message copy feedback')
-    await click('Rename conversation')
-
-    await waitFor(`document.activeElement?.getAttribute('aria-label') === 'Conversation title'`)
-    await setInput('Conversation title', 'Plant energy')
-    await evaluate(
-      `document.querySelector('[aria-label="Conversation title"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`
-    )
+    await editConversationTitle('Plant energy', 'Enter')
     await waitFor(
       `document.querySelector('[aria-label="Rename conversation"]').textContent === 'Plant energy'`
     )
     assert.equal(service.store.list('first.pdf')[0].title, 'Plant energy')
-    await click('Rename conversation')
-    await setInput('Conversation title', 'Discard this title')
-    await evaluate(
-      `document.querySelector('[aria-label="Conversation title"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
-    )
+    await editConversationTitle('Discard this title', 'Escape')
     await waitFor(
       `document.querySelector('[aria-label="Rename conversation"]')?.textContent === 'Plant energy'`
     )
-    await click('Rename conversation')
-    await setInput('Conversation title', 'Photosynthesis notes')
-    await evaluate(`document.querySelector('[aria-label="Conversation title"]').blur()`)
+    assert.equal(service.store.list('first.pdf')[0].title, 'Plant energy')
+    await editConversationTitle('Photosynthesis notes')
     await waitFor(
       `document.querySelector('[aria-label="Rename conversation"]')?.textContent === 'Photosynthesis notes'`
     )
