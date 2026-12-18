@@ -40,21 +40,20 @@ async function stampImages(
 // Import only annotations that this editor can represent; leave all other PDF objects untouched.
 export async function readPageAnnotations(page: PDFPageProxy): Promise<Annotation[]> {
   const pageIndex = page.pageNumber - 1
-  const annotations = await page.getAnnotations()
+  const excludedFlags = 1 | 2 | 32 | 64 | 128 | 512
+  const annotations = (await page.getAnnotations()).filter((data) => {
+    if (!/^\d+R\d*$/.test(data.id)) return false
+    if (data.annotationType === AnnotationType.TEXT) return !(data.annotationFlags & excludedFlags)
+    return data.isEditable && !(data.annotationFlags & (excludedFlags | 8 | 16))
+  })
   const imageIds = new Set<string>(
     annotations
-      .filter((data) => data.annotationType === AnnotationType.STAMP && data.isEditable)
+      .filter((data) => data.annotationType === AnnotationType.STAMP)
       .map((data) => data.id)
   )
   const images = await stampImages(page, imageIds)
   const records: Annotation[] = []
   for (const data of annotations) {
-    if (
-      !/^\d+R\d*$/.test(data.id) ||
-      !data.isEditable ||
-      data.annotationFlags & (1 | 2 | 8 | 16 | 32 | 64 | 128 | 512)
-    )
-      continue
     const common = {
       key: data.id,
       originalId: data.id,
@@ -64,7 +63,14 @@ export async function readPageAnnotations(page: PDFPageProxy): Promise<Annotatio
       rotation: data.rotation ?? 0
     }
     let record: Annotation | undefined
-    if (data.annotationType === AnnotationType.HIGHLIGHT && data.quadPoints?.length) {
+    if (data.annotationType === AnnotationType.TEXT) {
+      record = {
+        ...common,
+        kind: 'note',
+        color: hexColor(data.color, '#fde047'),
+        text: data.contentsObj?.str ?? ''
+      }
+    } else if (data.annotationType === AnnotationType.HIGHLIGHT && data.quadPoints?.length) {
       record = {
         ...common,
         kind: 'highlight',
@@ -104,18 +110,19 @@ export async function readPageAnnotations(page: PDFPageProxy): Promise<Annotatio
         data.contentsObj?.str || data.textContent.join('\n')
       )
       record.rect = common.rect
-    } else if (data.annotationType === AnnotationType.STAMP && images.has(data.id)) {
+    } else if (data.annotationType === AnnotationType.STAMP) {
+      const canvas = images.get(data.id)
+      if (!canvas) continue
+      images.delete(data.id)
       record = {
         ...common,
         kind: 'image',
         color: '#000000',
-        image: { id: data.id, canvas: images.get(data.id)!, rotation: 0 }
+        image: { id: data.id, canvas, rotation: 0 }
       }
     }
     if (record) records.push(record)
   }
-  const used = new Set<HTMLCanvasElement>()
-  for (const record of records) if (record.kind === 'image') used.add(record.image.canvas)
-  for (const image of images.values()) if (!used.has(image)) image.width = image.height = 0
+  for (const image of images.values()) image.width = image.height = 0
   return records
 }

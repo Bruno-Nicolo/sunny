@@ -83,7 +83,7 @@ function App(): React.JSX.Element {
     openDialog,
     openPaths,
     saveTab,
-    exportWithoutAnnotations,
+    exportPdf,
     exportPages,
     printTab,
     closeTab,
@@ -193,8 +193,11 @@ function App(): React.JSX.Element {
       save: () => {
         if (activeId) void saveTab(activeId)
       },
+      'export-with-annotations': () => {
+        if (activeId) void exportPdf(activeId, true)
+      },
       'export-without-annotations': () => {
-        if (activeId) void exportWithoutAnnotations(activeId)
+        if (activeId) void exportPdf(activeId, false)
       },
       'export-flattened': () => {
         if (activeId) void printTab(activeId, 'flatten')
@@ -251,7 +254,7 @@ function App(): React.JSX.Element {
     getActiveViewer,
     openDialog,
     printTab,
-    exportWithoutAnnotations,
+    exportPdf,
     saveTab,
     selectTab,
     tabs

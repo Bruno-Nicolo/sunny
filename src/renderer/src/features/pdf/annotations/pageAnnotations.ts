@@ -18,6 +18,7 @@ export function paintAnnotations(
   clip?: PdfRect
 ): void {
   for (const record of records) {
+    if (record.kind === 'note') continue
     if (
       clip &&
       (record.rect[0] >= clip[2] ||

@@ -1,11 +1,13 @@
 import type { PDFPageView } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs'
-import type { Annotation, AnnotationModel, PdfRect, TextAnnotation } from './model'
+import { buttonVariants } from '@/components/ui/button'
+import type { Annotation, AnnotationModel, NoteAnnotation, PdfRect, TextAnnotation } from './model'
 import type { AnnotationTool, HighlightStyle } from './types'
 import { annotationOrientation, normalizedRect } from './geometry'
 import { layoutText } from './text/textLayout'
 import { textFonts } from './text/options'
 import { drawHighlight } from './highlight/freehand'
 import { highlightPath as viewportHighlightPath } from './highlight/geometry'
+import { noteIconMask } from './notes/noteIcon'
 
 type Options = {
   page: PDFPageView
@@ -16,11 +18,12 @@ type Options = {
   select(key: string | null, editing?: boolean): void
   updateText(record: TextAnnotation, text: string): void
   createText(left: number, top: number): void
+  createNote(left: number, top: number): void
 }
 
 export class AnnotationLayer {
   readonly element = document.createElement('div')
-  readonly editors = new Map<string, HTMLDivElement>()
+  readonly editors = new Map<string, HTMLElement>()
   private readonly background = document.createElement('div')
   private readonly highlightPaths = new Map<string, SVGPathElement>()
   private readonly highlightDrawings = new Set<SVGSVGElement>()
@@ -36,7 +39,7 @@ export class AnnotationLayer {
   private readonly editorLifetimes = new Map<string, AbortController>()
 
   constructor(private readonly options: Options) {
-    const { page, canEdit, createText, select } = options
+    const { page, canEdit, createNote, createText, select } = options
     const signal = AbortSignal.any([options.signal, this.lifetime.signal])
     this.element.className = 'annotationEditorLayer lepisAnnotationLayer'
     this.element.dataset.pageNumber = String(page.id)
@@ -52,10 +55,13 @@ export class AnnotationLayer {
         )
           return
         select(null)
-        if (this.tool !== 'text') return
+        if (this.tool !== 'text' && this.tool !== 'note') return
         event.preventDefault()
         const rect = this.element.getBoundingClientRect()
-        createText(event.clientX - rect.left, event.clientY - rect.top)
+        const left = event.clientX - rect.left
+        const top = event.clientY - rect.top
+        if (this.tool === 'note') createNote(left, top)
+        else createText(left, top)
       },
       { signal }
     )
@@ -126,6 +132,7 @@ export class AnnotationLayer {
     const selection = selected()
     this.element.classList.toggle('freetextEditing', tool === 'text' && editable)
     this.element.classList.toggle('highlightEditing', tool === 'highlight' && editable)
+    this.element.classList.toggle('noteEditing', tool === 'note' && editable)
     this.element.classList.toggle('disabled', !editable)
     const viewportKey = page.viewport.transform.join(',')
     const viewportChanged = viewportKey !== this.renderedViewport
@@ -198,6 +205,11 @@ export class AnnotationLayer {
       this.renderedRecords.set(record.key, record)
       this.position(editor, record.rect)
       editor.classList.toggle('selectedEditor', selection === record.key)
+      if (record.kind === 'note') {
+        if (previous?.kind !== 'note' || previous.text !== record.text)
+          editor.setAttribute('aria-description', record.text)
+        continue
+      }
       const input = editor.querySelector<HTMLElement>('.internal')
       if (input && record.kind === 'text') {
         if (input.innerText.replaceAll('\u00a0', ' ') !== record.text)
@@ -287,11 +299,44 @@ export class AnnotationLayer {
     })
   }
 
-  private createEditor(record: Annotation): HTMLDivElement {
-    const { model, select, canEdit, updateText } = this.options
+  private createEditor(record: Annotation): HTMLElement {
+    const { select, canEdit } = this.options
     const lifetime = new AbortController()
     this.editorLifetimes.set(record.key, lifetime)
     const signal = AbortSignal.any([this.options.signal, this.lifetime.signal, lifetime.signal])
+    const editor: HTMLElement =
+      record.kind === 'note'
+        ? this.createNoteButton(record.key, signal)
+        : this.createPageEditor(record, signal)
+    editor.dataset.annotationKey = record.key
+    editor.addEventListener(
+      'focusin',
+      () => {
+        if (canEdit() && this.options.selected() !== record.key) select(record.key)
+      },
+      { signal }
+    )
+    editor.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!canEdit() || event.button !== 0) return
+        event.stopPropagation()
+        select(record.key)
+        if ((event.target as HTMLElement).isContentEditable) return
+        event.preventDefault()
+        editor.focus({ preventScroll: true })
+        if (record.kind !== 'highlight' || record.strokes) this.startDrag(record.key, event)
+      },
+      { signal }
+    )
+    return editor
+  }
+
+  private createPageEditor(
+    record: Exclude<Annotation, NoteAnnotation>,
+    signal: AbortSignal
+  ): HTMLDivElement {
+    const { model, select, canEdit, updateText } = this.options
     const editor = document.createElement('div')
     editor.className =
       record.kind === 'text'
@@ -299,7 +344,6 @@ export class AnnotationLayer {
         : record.kind === 'image'
           ? 'stampEditor'
           : 'highlightEditor'
-    editor.dataset.annotationKey = record.key
     editor.tabIndex = 0
     editor.setAttribute('role', 'group')
     editor.setAttribute(
@@ -381,27 +425,31 @@ export class AnnotationLayer {
       }
       editor.append(resizers)
     }
-    editor.addEventListener(
-      'focusin',
-      () => {
-        if (canEdit() && this.options.selected() !== record.key) select(record.key)
-      },
-      { signal }
-    )
-    editor.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (!canEdit() || event.button !== 0) return
-        event.stopPropagation()
-        select(record.key)
-        if ((event.target as HTMLElement).isContentEditable) return
-        event.preventDefault()
-        editor.focus({ preventScroll: true })
-        if (record.kind !== 'highlight' || record.strokes) this.startDrag(record.key, event)
-      },
-      { signal }
-    )
     return editor
+  }
+
+  private createNoteButton(key: string, signal: AbortSignal): HTMLButtonElement {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Open note')
+    button.className = buttonVariants({
+      variant: 'outline',
+      size: 'icon-xs',
+      className:
+        'lepisNoteEditor absolute z-[6] touch-none cursor-grab active:cursor-grabbing [&.selectedEditor]:border-ring [&.selectedEditor]:bg-accent'
+    })
+    const icon = document.createElement('span')
+    icon.className = 'pointer-events-none size-[65%] bg-current'
+    icon.style.mask = noteIconMask
+    button.append(icon)
+    button.addEventListener(
+      'click',
+      (event) => {
+        if (event.detail === 0 && this.options.canEdit()) this.options.select(key, true)
+      },
+      { signal }
+    )
+    return button
   }
 
   private startDrag(key: string, event: PointerEvent, resize?: string): void {
@@ -415,6 +463,7 @@ export class AnnotationLayer {
     const screen = [event.screenX, event.screenY]
     const originalBounds = this.bounds(original.rect)
     let after = original
+    let moved = original.kind !== 'note'
     window.addEventListener(
       'pointermove',
       (move) => {
@@ -423,11 +472,19 @@ export class AnnotationLayer {
           finish()
           return
         }
+        if (!moved && Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) < 4)
+          return
+        moved = true
         const rect = original.rect.slice() as PdfRect
         if (!resize) {
           const [x, y] = this.point(move.clientX, move.clientY)
-          const dx = x - start[0],
+          let dx = x - start[0],
             dy = y - start[1]
+          if (original.kind === 'note') {
+            const [x1, y1, x2, y2] = this.options.page.viewport.viewBox
+            dx = Math.max(x1 - rect[0], Math.min(dx, x2 - rect[2]))
+            dy = Math.max(y1 - rect[1], Math.min(dy, y2 - rect[3]))
+          }
           rect[0] += dx
           rect[2] += dx
           rect[1] += dy
@@ -503,7 +560,15 @@ export class AnnotationLayer {
       drag.abort()
       model.commit()
     }
-    window.addEventListener('pointerup', finish, { signal: combined, once: true })
+    window.addEventListener(
+      'pointerup',
+      (up) => {
+        if (up.pointerId !== event.pointerId) return
+        finish()
+        if (!moved && this.options.canEdit()) this.options.select(key, true)
+      },
+      { signal: combined }
+    )
     window.addEventListener('blur', finish, { signal: combined, once: true })
     window.addEventListener('pointercancel', finish, { signal: combined, once: true })
   }

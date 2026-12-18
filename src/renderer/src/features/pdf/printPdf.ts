@@ -16,8 +16,6 @@ async function renderPrintPages(
   const pageStyles: string[] = []
   try {
     const pdf = await task.promise
-    const annotationMode =
-      intent === 'display' ? AnnotationMode.ENABLE_STORAGE : AnnotationMode.ENABLE
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number)
       const viewport = page.getViewport({ scale: printScale })
@@ -26,7 +24,12 @@ async function renderPrintPages(
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
-      await page.render({ canvas, viewport, intent, annotationMode }).promise
+      await page.render({
+        canvas,
+        viewport,
+        intent,
+        annotationMode: AnnotationMode.ENABLE_WITHOUT_TEXT_NOTES
+      }).promise
       canvas.style.width = `${width}pt`
       canvas.style.height = `${height}pt`
       // Chromium applies the named page size to the block that contains the canvas.

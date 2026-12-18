@@ -5,7 +5,7 @@ import {
   type PDFViewer
 } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs'
 import { AnnotationLayer } from './annotationLayer'
-import { AnnotationModel, type Annotation, type TextAnnotation } from './model'
+import { AnnotationModel, type Annotation, type NoteAnnotation, type TextAnnotation } from './model'
 import { writeAnnotations } from './pdfAnnotationWriter'
 import { readPageAnnotations } from './pdfAnnotationReader'
 import { updateHighlightStyle } from './highlight/style'
@@ -17,6 +17,7 @@ import { defaultTextStyle } from './text/options'
 import type { TextEditorSettings, TextStyle } from './text/types'
 import type { AnnotationInsertionPoint, AnnotationOptions, HighlightStyle } from './types'
 import type { PageAnnotations } from './pageAnnotations'
+import type { NoteOverlayState } from './notes/NoteOverlay'
 
 type Options = {
   eventBus: EventBus
@@ -26,6 +27,7 @@ type Options = {
   initialOptions: AnnotationOptions
   onDirtyChange(dirty: boolean): void
   onTextEditorChange(settings: TextEditorSettings | null): void
+  onNoteOverlayChange(overlay: NoteOverlayState | null): void
   onError(message: string): void
 }
 
@@ -66,6 +68,7 @@ export function createAnnotationController({
   initialOptions,
   onDirtyChange,
   onTextEditorChange,
+  onNoteOverlayChange,
   onError
 }: Options): AnnotationController {
   let placement: AbortController | null = null
@@ -85,6 +88,7 @@ export function createAnnotationController({
   let selectionFrame: number | null = null
   let defaults: TextStyle = { ...defaultTextStyle }
   let textSettings: TextEditorSettings | null = null
+  let noteOverlay: NoteOverlayState | null = null
   const pages = new Map<number, AnnotationLayer>()
   const imports = new Map<number, Promise<void>>()
   const canEdit = (): boolean => ready && permitted && options.active && !signal.aborted
@@ -95,6 +99,12 @@ export function createAnnotationController({
     if (signal.aborted) return
     if (selected && !model.records.has(selected)) selected = null
     if (historyAction && model.records.has(key)) selected = key
+    if (noteOverlay?.kind === 'preview' && noteOverlay.note.key === key) {
+      const current = model.records.get(key)
+      if (current?.kind !== 'note' || !current.text.trim()) setNoteOverlay(null)
+      else if (current.text !== noteOverlay.note.text)
+        setNoteOverlay({ ...noteOverlay, note: current })
+    }
     render(pageIndex)
     refreshText()
     for (const listener of [...(thumbnailListeners.get(pageIndex) ?? [])]) listener(false)
@@ -163,17 +173,79 @@ export function createAnnotationController({
   }
 
   function select(key: string | null, editing = false): void {
+    if (noteOverlay?.kind === 'preview') setNoteOverlay(null)
     if (key !== selected) {
       commit()
+      setNoteOverlay(null)
       for (const layer of pages.values()) layer.stopEditing()
+      selected = key
+      render()
     }
-    selected = key
-    render()
     if (editing && key) {
       const record = model.records.get(key)
-      if (record) pages.get(record.pageIndex)?.edit(key)
+      if (record?.kind === 'note') editNote(record)
+      else if (record) pages.get(record.pageIndex)?.edit(key)
     }
     refreshText()
+  }
+
+  function setNoteOverlay(overlay: NoteOverlayState | null): void {
+    if (noteOverlay === overlay) return
+    noteOverlay = overlay
+    onNoteOverlayChange(overlay)
+  }
+
+  function editNote(note: NoteAnnotation): void {
+    const original = model.records.get(note.key)
+    const previousFocus = window.document.activeElement
+    const close = (): void => setNoteOverlay(null)
+    setNoteOverlay({
+      kind: 'editor',
+      note,
+      close,
+      save(text) {
+        close()
+        if (model.records.get(note.key) !== original) return
+        if (!original || text !== note.text) model.change(original, { ...note, text })
+        select(note.key)
+      },
+      remove: original
+        ? () => {
+            close()
+            if (model.records.get(note.key) === original) model.change(original, undefined)
+          }
+        : undefined,
+      restoreFocus() {
+        if (!canEdit()) return
+        const target = pages.get(note.pageIndex)?.editors.get(note.key) ?? previousFocus
+        if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+      }
+    })
+  }
+
+  function createNote(pageIndex: number, left: number, top: number): void {
+    const { viewport } = viewer.getPageView(pageIndex)
+    const width = Math.min(22 * viewport.scale, viewport.width)
+    const height = Math.min(22 * viewport.scale, viewport.height)
+    const x = Math.max(0, Math.min(left - width / 2, viewport.width - width))
+    const y = Math.max(0, Math.min(top - height / 2, viewport.height - height))
+    editNote({
+      key: crypto.randomUUID(),
+      kind: 'note',
+      pageIndex,
+      rect: normalizedRect(
+        viewport.convertToPdfPoint(x, y),
+        viewport.convertToPdfPoint(x + width, y + height)
+      ),
+      rotation: 0,
+      color: '#fde047',
+      text: ''
+    })
+  }
+
+  // Share preview listeners across all rendered pages.
+  function noteMarker(target: EventTarget | null): HTMLButtonElement | null {
+    return target instanceof Element ? target.closest<HTMLButtonElement>('.lepisNoteEditor') : null
   }
 
   function updateText(record: TextAnnotation, text: string): void {
@@ -280,6 +352,7 @@ export function createAnnotationController({
       const destroy = page.destroy.bind(page)
       page.destroy = (): void => {
         generation++
+        if (noteOverlay?.note.pageIndex === index) setNoteOverlay(null)
         pages.get(index)?.dispose()
         pages.delete(index)
         destroy()
@@ -315,7 +388,8 @@ export function createAnnotationController({
                 selected: () => selected,
                 select,
                 updateText,
-                createText: (left, top) => createText(index, left, top)
+                createText: (left, top) => createText(index, left, top),
+                createNote: (left, top) => createNote(index, left, top)
               })
               pages.set(index, layer)
             }
@@ -407,6 +481,31 @@ export function createAnnotationController({
     { signal }
   )
   container.addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.pointerType !== 'mouse' || event.buttons !== 0 || !canEdit()) return
+      const anchor = noteMarker(event.target)
+      if (!anchor || noteMarker(event.relatedTarget) === anchor || noteOverlay?.kind === 'editor')
+        return
+      const note = model.records.get(anchor.dataset.annotationKey ?? '')
+      if (note?.kind === 'note' && note.text.trim())
+        setNoteOverlay({ kind: 'preview', note, anchor, close: () => setNoteOverlay(null) })
+    },
+    { signal }
+  )
+  container.addEventListener(
+    'pointerout',
+    (event) => {
+      if (noteOverlay?.kind !== 'preview') return
+      if (
+        noteMarker(event.target) === noteOverlay.anchor &&
+        noteMarker(event.relatedTarget) !== noteOverlay.anchor
+      )
+        setNoteOverlay(null)
+    },
+    { signal }
+  )
+  container.addEventListener(
     'pointerdown',
     (event) => {
       const target = event.target as Element
@@ -455,7 +554,7 @@ export function createAnnotationController({
       if (!canEdit() || !selected || !(event.target instanceof HTMLElement)) return
       if (event.target.isContentEditable || event.target.closest('input, textarea, select')) return
       const record = model.records.get(selected)
-      if (!record || record.kind === 'highlight') return
+      if (!record || record.kind === 'highlight' || record.kind === 'note') return
       if (record.kind === 'text') {
         if (!event.clipboardData) return
         event.clipboardData.setData('text/plain', record.text ?? '')
@@ -508,6 +607,7 @@ export function createAnnotationController({
       event,
       () => {
         placement?.abort()
+        if (noteOverlay?.kind === 'preview') setNoteOverlay(null)
         render()
       },
       { signal }
@@ -516,6 +616,7 @@ export function createAnnotationController({
     'abort',
     () => {
       placement?.abort()
+      setNoteOverlay(null)
       if (selectionFrame !== null) cancelAnimationFrame(selectionFrame)
       container.classList.remove('annotationToolActive')
       resolveInitialized()
@@ -614,6 +715,7 @@ export function createAnnotationController({
       options = next
       if (lostFocus || toolChanged) {
         placement?.abort()
+        setNoteOverlay(null)
         commit()
         for (const layer of pages.values()) layer.stopEditing()
       }

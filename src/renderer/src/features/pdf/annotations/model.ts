@@ -34,7 +34,12 @@ export type ImageAnnotation = AnnotationBase & {
   image: ImageAsset
 }
 
-export type Annotation = TextAnnotation | HighlightAnnotation | ImageAnnotation
+export type NoteAnnotation = AnnotationBase & {
+  kind: 'note'
+  text: string
+}
+
+export type Annotation = TextAnnotation | HighlightAnnotation | ImageAnnotation | NoteAnnotation
 
 type Change = { before?: Annotation; after?: Annotation }
 

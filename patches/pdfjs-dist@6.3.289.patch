@@ -1,8 +1,26 @@
 diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
-index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c769aae42c2 100644
+index 993f35056cbb76d09d83c25dccd96fe1916ee372..079d9027b57d16542e51321f916b54cea7cdc866 100644
 --- a/legacy/build/pdf.mjs
 +++ b/legacy/build/pdf.mjs
-@@ -13239,6 +13239,13 @@ const SerializableEmpty = Object.freeze({
+@@ -6291,13 +6291,15 @@ const RenderingIntentFlag = {
+   ANNOTATIONS_STORAGE: 0x20,
+   ANNOTATIONS_DISABLE: 0x40,
+   IS_EDITING: 0x80,
+-  OPLIST: 0x100
++  OPLIST: 0x100,
++  OMIT_TEXT_NOTES: 0x200
+ };
+ const AnnotationMode = {
+   DISABLE: 0,
+   ENABLE: 1,
+   ENABLE_FORMS: 2,
+-  ENABLE_STORAGE: 3
++  ENABLE_STORAGE: 3,
++  ENABLE_WITHOUT_TEXT_NOTES: 4
+ };
+ const AnnotationPrefix = "pdfjs_internal_id_";
+ const AnnotationEditorPrefix = "pdfjs_internal_editor_";
+@@ -13239,6 +13241,13 @@ const SerializableEmpty = Object.freeze({
    transfer: undefined
  });
  class AnnotationStorage {
@@ -16,7 +34,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
    #modified = false;
    #modifiedIds = null;
    #editorsMap = null;
-@@ -22278,6 +22285,12 @@ class PDFDocumentProxy {
+@@ -22278,6 +22287,12 @@ class PDFDocumentProxy {
    extractPages(pageInfos, copyLevels = null) {
      return this._transport.extractPages(pageInfos, copyLevels);
    }
@@ -29,7 +47,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
    getDownloadInfo() {
      return this._transport.downloadInfoCapability.promise;
    }
-@@ -22406,7 +22419,7 @@ class PDFPageProxy {
+@@ -22406,7 +22421,7 @@ class PDFPageProxy {
      operationsFilter = null
    }) {
      this._stats?.time("Overall");
@@ -38,7 +56,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
      const {
        renderingIntent,
        cacheKey
-@@ -22531,7 +22544,7 @@ class PDFPageProxy {
+@@ -22531,7 +22546,7 @@ class PDFPageProxy {
          intentState.renderTasks.delete(opListTask);
        }
      }
@@ -47,7 +65,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
      const intentState = this._intentStates.getOrInsertComputed(intentArgs.cacheKey, makeObj);
      let opListTask;
      if (!intentState.opListReadCapability) {
-@@ -22630,6 +22643,9 @@ class PDFPageProxy {
+@@ -22630,6 +22645,9 @@ class PDFPageProxy {
      }
      this._intentStates.clear();
      this.objs.clear();
@@ -57,7 +75,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
      this.#pendingCleanup = false;
      return true;
    }
-@@ -23016,7 +23032,7 @@ class WorkerTransport {
+@@ -23016,7 +23034,7 @@ class WorkerTransport {
    get annotationStorage() {
      return shadow(this, "annotationStorage", new AnnotationStorage());
    }
@@ -66,7 +84,17 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
      let renderingIntent = RenderingIntentFlag.DISPLAY;
      let annotationStorageSerializable = SerializableEmpty;
      switch (intent) {
-@@ -23054,10 +23070,18 @@ class WorkerTransport {
+@@ -23038,6 +23056,9 @@ class WorkerTransport {
+         break;
+       case AnnotationMode.ENABLE:
+         break;
++      case AnnotationMode.ENABLE_WITHOUT_TEXT_NOTES:
++        renderingIntent |= RenderingIntentFlag.OMIT_TEXT_NOTES;
++        break;
+       case AnnotationMode.ENABLE_FORMS:
+         renderingIntent += RenderingIntentFlag.ANNOTATIONS_FORMS;
+         break;
+@@ -23054,10 +23075,18 @@ class WorkerTransport {
      if (isOpList) {
        renderingIntent += RenderingIntentFlag.OPLIST;
      }
@@ -86,7 +114,7 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
      const cacheKeyBuf = [renderingIntent, annotationStorageSerializable.hash, modifiedIdsHash];
      return {
        renderingIntent,
-@@ -27479,7 +27503,7 @@ class AnnotationLayer {
+@@ -27479,7 +27508,7 @@ class AnnotationLayer {
        elements: null
      };
      for (const data of annotations) {
@@ -96,10 +124,20 @@ index 993f35056cbb76d09d83c25dccd96fe1916ee372..5262d71a1fcf28403fa837458d348c76
        }
        const isPopupAnnotation = data.annotationType === AnnotationType.POPUP;
 diff --git a/legacy/build/pdf.worker.mjs b/legacy/build/pdf.worker.mjs
-index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf91fa06aa6 100644
+index c4b622a51f092f4765ffd9dbf2989c2662944f30..a7fbb80c2a92018b49f5c458409f85c9b7eae869 100644
 --- a/legacy/build/pdf.worker.mjs
 +++ b/legacy/build/pdf.worker.mjs
-@@ -8653,16 +8653,82 @@ class NullStream extends Stream {
+@@ -5725,7 +5725,8 @@ const RenderingIntentFlag = {
+   ANNOTATIONS_STORAGE: 0x20,
+   ANNOTATIONS_DISABLE: 0x40,
+   IS_EDITING: 0x80,
+-  OPLIST: 0x100
++  OPLIST: 0x100,
++  OMIT_TEXT_NOTES: 0x200
+ };
+ const AnnotationMode = (/* unused pure expression or super */ null && ({
+   DISABLE: 0,
+@@ -8653,16 +8654,82 @@ class NullStream extends Stream {
  
  
  
@@ -184,7 +222,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
    getMissingChunks() {
      const chunks = [];
      for (let chunk = 0, n = this.numChunks; chunk < n; ++chunk) {
-@@ -8684,10 +8750,10 @@ class ChunkedStream extends Stream {
+@@ -8684,10 +8751,10 @@ class ChunkedStream extends Stream {
        throw new Error(`Bad begin offset: ${begin}`);
      }
      const end = begin + chunk.byteLength;
@@ -197,7 +235,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      const beginChunk = Math.floor(begin / chunkSize);
      const endChunk = Math.floor((end - 1) / chunkSize) + 1;
      for (let curChunk = beginChunk; curChunk < endChunk; ++curChunk) {
-@@ -8697,7 +8763,7 @@ class ChunkedStream extends Stream {
+@@ -8697,7 +8764,7 @@ class ChunkedStream extends Stream {
    onReceiveProgressiveData(data) {
      let position = this.progressiveDataLength;
      const beginChunk = Math.floor(position / this.chunkSize);
@@ -206,7 +244,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      position += data.byteLength;
      this.progressiveDataLength = position;
      const endChunk = position >= this.end ? this.numChunks : Math.floor(position / this.chunkSize);
-@@ -8760,7 +8826,14 @@ class ChunkedStream extends Stream {
+@@ -8760,7 +8827,14 @@ class ChunkedStream extends Stream {
      if (pos >= this.progressiveDataLength) {
        this.ensureByte(pos);
      }
@@ -222,7 +260,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
    }
    getBytes(length) {
      const pos = this.pos;
-@@ -8769,7 +8842,7 @@ class ChunkedStream extends Stream {
+@@ -8769,7 +8843,7 @@ class ChunkedStream extends Stream {
        this.ensureRange(pos, endPos);
      }
      this.pos = endPos;
@@ -231,7 +269,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
    }
    getByteRange(begin, end) {
      if (begin < 0) {
-@@ -8781,7 +8854,7 @@ class ChunkedStream extends Stream {
+@@ -8781,7 +8855,7 @@ class ChunkedStream extends Stream {
      if (end > this.progressiveDataLength) {
        this.ensureRange(begin, end);
      }
@@ -240,7 +278,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
    }
    makeSubStream(start, length, dict = null) {
      if (length) {
-@@ -43209,7 +43282,7 @@ class PartialEvaluator {
+@@ -43209,7 +43283,7 @@ class PartialEvaluator {
        hash.update(`${firstChar}-${lastChar}`);
        if (toUnicode instanceof BaseStream) {
          const stream = toUnicode.stream || toUnicode;
@@ -249,7 +287,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
          hash.update(uint8array);
        } else if (toUnicode instanceof Name) {
          hash.update(toUnicode.name);
-@@ -59373,7 +59446,7 @@ class AnnotationFactory {
+@@ -59373,7 +59447,7 @@ class AnnotationFactory {
      return imagePromises;
    }
    static async saveNewAnnotations(evaluator, xref, task, annotations, imagePromises, changes) {
@@ -258,7 +296,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      const promises = [];
      const {
        isOffscreenCanvasSupported
-@@ -59383,24 +59456,28 @@ class AnnotationFactory {
+@@ -59383,24 +59457,31 @@ class AnnotationFactory {
          continue;
        }
        switch (annotation.annotationType) {
@@ -273,6 +311,9 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
 -            changes.put(baseFontRef, {
 -              data: baseFont
 -            });
++        case "sunny-note":
++          promises.push(TextAnnotation.createNewAnnotation(xref, annotation, changes));
++          break;
 +        case "lepis-line":
 +          promises.push(LepisLineAnnotation.createNewAnnotation(xref, annotation, changes));
 +          break;
@@ -299,7 +340,32 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
          case AnnotationEditorType.HIGHLIGHT:
            if (annotation.quadPoints) {
              promises.push(HighlightAnnotation.createNewAnnotation(xref, annotation, changes));
-@@ -61947,8 +62024,25 @@ class PopupAnnotation extends Annotation {
+@@ -61831,6 +61912,24 @@ class SignatureWidgetAnnotation extends WidgetAnnotation {
+   }
+ }
+ class TextAnnotation extends MarkupAnnotation {
++  static createNewDict(annotation, xref) {
++    const { oldAnnotation, rect, value, color } = annotation;
++    const note = oldAnnotation || new Dict(xref);
++    note.setIfNotExists("Type", Name.get("Annot"));
++    note.setIfNotExists("Subtype", Name.get("Text"));
++    note.setIfNotExists("Name", Name.get("Note"));
++    note.setIfNotExists("C", getPdfColorArray(color));
++    note.set("Rect", rect);
++    if (stringToPDFString(note.get("Contents") || "") !== value) {
++      note.set("Contents", stringToAsciiOrUTF16BE(value));
++      note.delete("RC");
++    }
++    return note;
++  }
++  static createNewAppearanceStream() {
++    // Readers supply the standard note icon when there is no appearance stream.
++    return null;
++  }
+   constructor(params) {
+     const DEFAULT_ICON_SIZE = 22;
+     super(params);
+@@ -61947,8 +62046,25 @@ class PopupAnnotation extends Annotation {
    }
  }
  class FreeTextAnnotation extends MarkupAnnotation {
@@ -325,7 +391,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      this.data.hasOwnCanvas = this.data.noRotate;
      this.data.isEditable = !this.data.noHTML;
      this.data.noHTML = false;
-@@ -61957,6 +62051,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
+@@ -61957,6 +62073,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
        xref
      } = params;
      this.setDefaultAppearance(params);
@@ -333,7 +399,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      this._hasAppearance = !!this.appearance;
      if (this._hasAppearance) {
        const {
-@@ -62015,7 +62110,10 @@ class FreeTextAnnotation extends MarkupAnnotation {
+@@ -62015,7 +62132,10 @@ class FreeTextAnnotation extends MarkupAnnotation {
        freetext.delete("RC");
      }
      freetext.setIfArray("Rect", rect);
@@ -345,7 +411,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      freetext.set("DA", da);
      freetext.setIfDefined("Contents", stringToAsciiOrUTF16BE(value));
      freetext.setIfNotExists("F", 4);
-@@ -62032,6 +62130,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
+@@ -62032,6 +62152,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
    static async createNewAppearanceStream(annotation, xref, params) {
      const {
        baseFontRef,
@@ -353,7 +419,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        evaluator,
        task
      } = params;
-@@ -62047,43 +62146,38 @@ class FreeTextAnnotation extends MarkupAnnotation {
+@@ -62047,43 +62168,38 @@ class FreeTextAnnotation extends MarkupAnnotation {
      }
      const resources = new Dict(xref);
      const font = new Dict(xref);
@@ -407,7 +473,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        totalWidth = Math.max(totalWidth, lineWidth);
      }
      const hscale = totalWidth > w ? w / totalWidth : 1;
-@@ -62119,12 +62213,14 @@ class FreeTextAnnotation extends MarkupAnnotation {
+@@ -62119,12 +62235,14 @@ class FreeTextAnnotation extends MarkupAnnotation {
          firstPoint = [-rect[3], rect[2] - lineAscent];
          break;
      }
@@ -428,7 +494,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      }
      buffer.push("ET", "Q");
      const appearance = buffer.join("\n");
-@@ -62178,6 +62274,46 @@ class LineAnnotation extends MarkupAnnotation {
+@@ -62178,6 +62296,46 @@ class LineAnnotation extends MarkupAnnotation {
      }
    }
  }
@@ -475,7 +541,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
  class SquareAnnotation extends MarkupAnnotation {
    constructor(params) {
      super(params);
-@@ -62442,13 +62578,14 @@ class InkAnnotation extends MarkupAnnotation {
+@@ -62442,13 +62600,14 @@ class InkAnnotation extends MarkupAnnotation {
        rect,
        paths,
        thickness,
@@ -492,7 +558,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        appearanceBuffer.push("/R0 gs");
      }
      for (const outline of paths.lines) {
-@@ -62462,11 +62599,12 @@ class InkAnnotation extends MarkupAnnotation {
+@@ -62462,11 +62621,12 @@ class InkAnnotation extends MarkupAnnotation {
      appearanceStreamDict.setIfName("Type", "XObject");
      appearanceStreamDict.set("BBox", rect);
      appearanceStreamDict.set("Length", appearance.length);
@@ -506,7 +572,22 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        r0.setIfName("Type", "ExtGState");
        extGState.set("R0", r0);
        resources.set("ExtGState", extGState);
-@@ -66668,6 +66806,14 @@ class PDFDocument {
+@@ -65853,9 +66013,13 @@ class Page {
+       isEditing = !!(intent & RenderingIntentFlag.IS_EDITING),
+       intentAny = !!(intent & RenderingIntentFlag.ANY),
+       intentDisplay = !!(intent & RenderingIntentFlag.DISPLAY),
+-      intentPrint = !!(intent & RenderingIntentFlag.PRINT);
++      intentPrint = !!(intent & RenderingIntentFlag.PRINT),
++      omitTextNotes = !!(intent & RenderingIntentFlag.OMIT_TEXT_NOTES);
+     const opListPromises = [];
+     for (const annotation of annotations) {
++      if (omitTextNotes && annotation instanceof TextAnnotation) {
++        continue;
++      }
+       if (intentAny || intentDisplay && annotation.mustBeViewed(annotationStorage, renderForms) && annotation.mustBeViewedWhenEditing(isEditing, modifiedIds) || intentPrint && annotation.mustBePrinted(annotationStorage)) {
+         opListPromises.push(annotation.getOperatorList(partialEvaluator, task, intent, annotationStorage).catch(function (reason) {
+           warn("getOperatorList - ignoring annotation data during " + `"${task.name}" task: "${reason}".`);
+@@ -66668,6 +66832,14 @@ class PDFDocument {
      this.#pagePromises.set(pageIndex, promise);
      return promise;
    }
@@ -521,7 +602,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
    async checkFirstPage(recoveryMode = false) {
      if (recoveryMode) {
        return;
-@@ -66959,7 +67105,7 @@ class PDFDocument {
+@@ -66959,7 +67131,7 @@ class PDFDocument {
    }
    get signatures() {
      const promise = this.pdfManager.ensureDoc("formInfo").then(async formInfo => {
@@ -530,7 +611,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
          return null;
        }
        const annotationGlobals = await this.annotationGlobals;
-@@ -68721,7 +68867,7 @@ class PDFEditor {
+@@ -68721,7 +68893,7 @@ class PDFEditor {
        return result;
      });
    }
@@ -539,7 +620,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      this.#primaryDocument = primaryDocument;
      pageInfos = this.#resolveInsertAfterIndices(pageInfos);
      const promises = [];
-@@ -68839,7 +68985,7 @@ class PDFEditor {
+@@ -68839,7 +69011,7 @@ class PDFEditor {
      this.#collectPageLabels();
      for (const page of this.oldPages) {
        if (page) {
@@ -548,7 +629,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        }
      }
      await Promise.all(promises);
-@@ -68897,7 +69043,7 @@ class PDFEditor {
+@@ -68897,7 +69069,7 @@ class PDFEditor {
        documentData.structTreePronunciationLexicon = rootDict.get("PronunciationLexicon") || null;
      }
    }
@@ -557,7 +638,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      const {
        page: {
          xref,
-@@ -68922,14 +69068,20 @@ class PDFEditor {
+@@ -68922,14 +69094,20 @@ class PDFEditor {
      for (const annotationRef of annotations) {
        const newAnnotationIndex = newIndex++;
        promises.push(xref.fetchIfRefAsync(annotationRef).then(async annotationDict => {
@@ -580,7 +661,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
            }
            newAnnotations[newAnnotationIndex] = annotationRef;
            return;
-@@ -70963,7 +71115,7 @@ class WorkerMessageHandler {
+@@ -70963,7 +71141,7 @@ class WorkerMessageHandler {
          pdfManager = newPdfManager;
          pdfManager.requestLoadedStream(true).then(stream => {
            handler.send("DataLoaded", {
@@ -589,7 +670,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
            });
          }, () => {});
        }).then(pdfManagerReady, onFailure);
-@@ -71121,7 +71273,8 @@ class WorkerMessageHandler {
+@@ -71121,7 +71299,8 @@ class WorkerMessageHandler {
      });
      handler.on("ExtractPages", async function ({
        pageInfos,
@@ -599,7 +680,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
      }) {
        if (!pageInfos) {
          warn("extractPages: nothing to extract.");
-@@ -71197,7 +71350,7 @@ class WorkerMessageHandler {
+@@ -71197,7 +71376,7 @@ class WorkerMessageHandler {
          const pdfEditor = new PDFEditor();
          task = new WorkerTask(`ExtractPages: ${pageInfos.length} page(s)`);
          startWorkerTask(task);
@@ -608,7 +689,7 @@ index c4b622a51f092f4765ffd9dbf2989c2662944f30..0313a5ea475e2fcc1f1ed7466d430cf9
        } catch (reason) {
          warn(`extractPages: "${reason}".`);
          return null;
-@@ -71423,6 +71576,9 @@ class WorkerMessageHandler {
+@@ -71423,6 +71602,9 @@ class WorkerMessageHandler {
      }) {
        return pdfManager.fontFallback(id, handler);
      });
@@ -708,3 +789,15 @@ index 2cec950729f254f6697b9d8096fc36702c2a414a..65d9085833cb32ec6f78f6c5fde79899
      /**
       * @typedef {Object} PageInfo
       * @property {null|Uint8Array} [document]
+diff --git a/types/src/shared/util.d.ts b/types/src/shared/util.d.ts
+index 177f2f47a54ccf7abdfd8552c7c868f21d9217bb..164426ab081ffb43acf3e9dec23fe931f1358760 100644
+--- a/types/src/shared/util.d.ts
++++ b/types/src/shared/util.d.ts
+@@ -98,6 +98,7 @@ export namespace AnnotationMode {
+     export let ENABLE: number;
+     export let ENABLE_FORMS: number;
+     export let ENABLE_STORAGE: number;
++    export let ENABLE_WITHOUT_TEXT_NOTES: number;
+ }
+ export const AnnotationPrefix: "pdfjs_internal_id_";
+ export namespace AnnotationRenditionOperation {

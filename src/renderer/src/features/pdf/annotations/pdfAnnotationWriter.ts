@@ -25,6 +25,8 @@ function serialize(record: Annotation): Record<string, unknown> {
     color: rgbBytes(record.color)
   }
   switch (record.kind) {
+    case 'note':
+      return { ...data, annotationType: 'sunny-note', value: record.text }
     case 'text':
       return {
         ...data,
@@ -88,19 +90,19 @@ export async function writeAnnotations(
   model: AnnotationModel
 ): Promise<Uint8Array> {
   const storage = document.annotationStorage
-  const clearSerializedAnnotations = (): void => {
-    for (const [key] of [...storage]) {
-      if (key.startsWith(prefix)) storage.remove(key)
-    }
+  const keys: string[] = []
+  const store = (id: string, data: Record<string, unknown>): void => {
+    const key = prefix + id
+    storage.setValue(key, data)
+    keys.push(key)
   }
-  clearSerializedAnnotations()
   const records = new Map(model.records)
   const originals = new Map(model.originals)
   const bitmaps: ImageBitmap[] = []
   try {
     for (const original of originals.values()) {
       if (!records.has(original.key)) {
-        storage.setValue(prefix + original.key, {
+        store(original.key, {
           id: original.originalId,
           pageIndex: original.pageIndex,
           popupRef: original.popupRef,
@@ -117,11 +119,11 @@ export async function writeAnnotations(
         data.bitmapId = record.image!.id
         data.bitmap = bitmap
       }
-      storage.setValue(prefix + record.key, data)
+      store(record.key, data)
     }
     return await (storage.size === 0 ? document.getData() : document.saveDocument())
   } finally {
     for (const bitmap of bitmaps) bitmap.close()
-    clearSerializedAnnotations()
+    for (const key of keys) storage.remove(key)
   }
 }

@@ -9,7 +9,7 @@ export type TextStyle = {
 }
 
 export type TextEditorSettings = TextStyle & {
-  element: HTMLDivElement | null
+  element: HTMLElement | null
   setStyle(style: Partial<TextStyle>, live?: boolean): void
   commitStyle(): void
 }

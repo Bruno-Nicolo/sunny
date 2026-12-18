@@ -1,5 +1,6 @@
 import type { PageAnnotations } from './annotations/pageAnnotations'
 import type { TextEditorSettings } from './annotations/text/types'
+import type { NoteOverlayState } from './annotations/notes/NoteOverlay'
 import {
   useCallback,
   useEffect,
@@ -33,6 +34,7 @@ type PdfViewerState = {
   navigateToDestination(destination: string | unknown[]): Promise<void>
   extractPages(order: number[]): Promise<Uint8Array>
   passwordRequest: PasswordRequest | null
+  noteOverlay: NoteOverlayState | null
   submitPassword(password: string): void
 }
 
@@ -60,6 +62,7 @@ export function usePdfViewer(props: PdfDocumentViewProps): PdfViewerState {
   })
   const [searchRequest, setSearchRequest] = useState<number | null>(null)
   const [passwordRequest, setPasswordRequest] = useState<PasswordRequest | null>(null)
+  const [noteOverlay, setNoteOverlay] = useState<NoteOverlayState | null>(null)
   useLayoutEffect(() => {
     if (!sourceRevision.current || propsRef.current.source !== props.source)
       sourceRevision.current = crypto.randomUUID()
@@ -73,6 +76,7 @@ export function usePdfViewer(props: PdfDocumentViewProps): PdfViewerState {
     const initial = propsRef.current
     setDocument(null)
     setTextEditor(null)
+    setNoteOverlay(null)
     setSearchRequest(null)
     setSearchSnapshot({ current: 0, total: 0, pending: false })
     let cancelled = false
@@ -112,6 +116,7 @@ export function usePdfViewer(props: PdfDocumentViewProps): PdfViewerState {
             if (controller) resolveReady(controller)
           },
           onTextEditorChange: setTextEditor,
+          onNoteOverlayChange: setNoteOverlay,
           onSearchChange: setSearchSnapshot,
           onDirtyChange: (dirty) => propsRef.current.onDirtyChange(dirty),
           onError: (message) => {
@@ -291,6 +296,7 @@ export function usePdfViewer(props: PdfDocumentViewProps): PdfViewerState {
       await controllerRef.current?.navigateToDestination(destination)
     },
     passwordRequest,
+    noteOverlay,
     submitPassword(password) {
       if (!password || !passwordRequest) return
       setPasswordRequest(null)

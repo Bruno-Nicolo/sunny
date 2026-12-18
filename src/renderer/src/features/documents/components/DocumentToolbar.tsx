@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { LayoutGrid, Minus, MousePointer2, Plus, Shapes, StickyNote } from 'lucide-react'
+import { LayoutGrid, Minus, MousePointer2, Plus, Shapes } from 'lucide-react'
 import { ToolbarButton } from '@/components/ToolbarButton'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -166,14 +166,6 @@ export function DocumentToolbar({
             className="cursor-default text-muted-foreground"
           >
             <Shapes />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Add text note"
-            tooltip="Add text note (placeholder)"
-            aria-disabled="true"
-            className="cursor-default text-muted-foreground"
-          >
-            <StickyNote />
           </ToolbarButton>
           {signatureControl}
         </div>

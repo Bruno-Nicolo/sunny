@@ -24,6 +24,7 @@ import { createAnnotationController } from './annotations/createAnnotationContro
 import type { AnnotationOptions } from './annotations/types'
 import type { PageAnnotations } from './annotations/pageAnnotations'
 import type { TextEditorSettings } from './annotations/text/types'
+import type { NoteOverlayState } from './annotations/notes/NoteOverlay'
 import { createKeyboardScroll } from './keyboardScroll'
 import { createPresentationMode } from './createPresentationMode'
 import { printPdf } from './printPdf'
@@ -57,6 +58,7 @@ type Options = {
     canReorder: boolean
   ): void
   onTextEditorChange(settings: TextEditorSettings | null): void
+  onNoteOverlayChange(overlay: NoteOverlayState | null): void
   onSearchChange(snapshot: PdfSearchSnapshot): void
 }
 
@@ -87,6 +89,7 @@ export function createPdfViewer({
   onError,
   onDocumentReady,
   onTextEditorChange,
+  onNoteOverlayChange,
   onSearchChange
 }: Options): PdfViewerController {
   const lifetime = new AbortController()
@@ -191,6 +194,7 @@ export function createPdfViewer({
     initialOptions,
     onDirtyChange,
     onTextEditorChange,
+    onNoteOverlayChange,
     onError
   })
   const chat = createChatSelection({

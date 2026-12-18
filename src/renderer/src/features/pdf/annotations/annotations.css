@@ -107,8 +107,19 @@
   z-index: 5;
   pointer-events: none;
 }
-.pdf-viewer-container .lepisAnnotationLayer.freetextEditing > .lepisAnnotationBackground {
+.pdf-viewer-container
+  .lepisAnnotationLayer:is(.freetextEditing, .noteEditing)
+  > .lepisAnnotationBackground {
   pointer-events: auto;
+}
+.pdf-viewer-container .lepisAnnotationLayer.noteEditing {
+  cursor: crosshair;
+}
+.pdf-viewer-container:not(.annotationToolActive) .lepisAnnotationLayer:not(.disabled),
+.pdf-viewer-container .lepisAnnotationLayer.noteEditing {
+  > .lepisNoteEditor {
+    pointer-events: auto;
+  }
 }
 .pdf-viewer-container .lepisAnnotationLayer .stampEditor canvas {
   display: block;

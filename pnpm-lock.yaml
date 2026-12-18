@@ -15,7 +15,7 @@ overrides:
   zod@4: ^4.6.6
 
 patchedDependencies:
-  pdfjs-dist@6.3.289: 178d4f7d63694f3bc7b73b8c60ded1243470e50c344f824017a9564f1af6d15f
+  pdfjs-dist@6.3.289: dd449e3829a529b3413bf78aba305caf1f7191ac49aa5d44bf3b2742ddd5e917
 
 importers:
 
@@ -71,7 +71,7 @@ importers:
         version: 7.34.0(undici@6.29.1)(ws@8.22.0)(zod@4.6.7)
       pdfjs-dist:
         specifier: 6.3.289
-        version: 6.3.289(patch_hash=178d4f7d63694f3bc7b73b8c60ded1243470e50c344f824017a9564f1af6d15f)
+        version: 6.3.289(patch_hash=dd449e3829a529b3413bf78aba305caf1f7191ac49aa5d44bf3b2742ddd5e917)
       radix-ui:
         specifier: ^1.6.7
         version: 1.6.7(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -8367,7 +8367,7 @@ snapshots:
 
   path-parse@1.0.7: {}
 
-  pdfjs-dist@6.3.289(patch_hash=178d4f7d63694f3bc7b73b8c60ded1243470e50c344f824017a9564f1af6d15f):
+  pdfjs-dist@6.3.289(patch_hash=dd449e3829a529b3413bf78aba305caf1f7191ac49aa5d44bf3b2742ddd5e917):
     optionalDependencies:
       '@napi-rs/canvas': 1.0.8
 

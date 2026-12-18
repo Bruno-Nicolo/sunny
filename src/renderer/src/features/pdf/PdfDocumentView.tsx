@@ -7,6 +7,7 @@ import type { PdfDocumentHandle, PdfDocumentViewProps } from './types'
 import { PdfNavigationDialog, type NavigationHandle } from './PdfNavigationDialog'
 import { PdfSearchInput } from './PdfSearchInput'
 import { TextSelectionPopover } from './TextSelectionPopover'
+import { NoteOverlay } from './annotations/notes/NoteOverlay'
 
 export const PdfDocumentView = forwardRef<PdfDocumentHandle, PdfDocumentViewProps>(
   function PdfDocumentView(props, ref) {
@@ -25,6 +26,7 @@ export const PdfDocumentView = forwardRef<PdfDocumentHandle, PdfDocumentViewProp
       navigateToDestination,
       extractPages,
       passwordRequest,
+      noteOverlay,
       submitPassword
     } = usePdfViewer(props)
     const navigationRef = useRef<NavigationHandle>(null)
@@ -100,6 +102,7 @@ export const PdfDocumentView = forwardRef<PdfDocumentHandle, PdfDocumentViewProp
           incorrect={passwordRequest?.incorrect ?? false}
           onSubmit={submitPassword}
         />
+        {props.active && noteOverlay && <NoteOverlay overlay={noteOverlay} />}
       </div>
     )
   }

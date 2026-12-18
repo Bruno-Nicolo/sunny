@@ -31,7 +31,7 @@ type DocumentsController = DocumentsState & {
   openDialog(): Promise<void>
   openPaths(paths: string[]): Promise<void>
   exportPages(id: string, generate: () => Promise<Uint8Array>): Promise<void>
-  exportWithoutAnnotations(id: string): Promise<void>
+  exportPdf(id: string, withAnnotations: boolean): Promise<void>
   printTab(id: string, mode: 'print' | 'flatten'): Promise<void>
   saveTab(id: string, pages?: PageSave): Promise<boolean>
   closeTab(id: string, discard?: boolean): Promise<boolean>
@@ -254,16 +254,25 @@ export function useDocuments(
     if (tab) await savePdfCopy(copyDestination(tab.name, 'pages', stateRef.current.tabs), generate)
   }, [])
 
-  const exportWithoutAnnotations = useCallback(
-    async (id: string): Promise<void> => {
-      const tab = stateRef.current.tabs.find((candidate) => candidate.id === id)
+  const exportPdf = useCallback(
+    async (id: string, withAnnotations: boolean): Promise<void> => {
+      const { tabs } = stateRef.current
+      const tab = tabs.find((candidate) => candidate.id === id)
       const viewer = viewers.current.get(id)
       if (!tab || !viewer) return
+      const destination = copyDestination(
+        tab.name,
+        withAnnotations ? 'annotated' : 'without annotations',
+        tabs
+      )
       try {
-        const exported = await viewer.exportWithoutAnnotations(
-          copyDestination(tab.name, 'without annotations', stateRef.current.tabs)
-        )
-        if (exported) showMessage('PDF copy saved without annotations.')
+        const exported = withAnnotations
+          ? await savePdfCopy(destination, () => viewer.saveDocument())
+          : await viewer.exportWithoutAnnotations(destination)
+        if (exported)
+          showMessage(
+            withAnnotations ? 'Annotated PDF exported.' : 'PDF copy saved without annotations.'
+          )
       } catch (error) {
         showMessage(error instanceof Error ? error.message : 'The PDF copy could not be saved.')
       }
@@ -509,7 +518,7 @@ export function useDocuments(
     openDialog,
     openPaths,
     saveTab,
-    exportWithoutAnnotations,
+    exportPdf,
     exportPages,
     printTab,
     closeTab,
