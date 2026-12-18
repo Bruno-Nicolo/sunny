@@ -47,6 +47,24 @@ const click = (label) =>
       } else element.click();
     })()`
   )
+// Capture the text sent to the clipboard without relying on the runner's shared pasteboard.
+async function copyChatText(label, copiedLabel) {
+  const text = await evaluate(`(() => {
+    const clipboard = navigator.clipboard;
+    const button = Array.from(document.querySelectorAll(${JSON.stringify(`[aria-label="${label}"]`)}))
+      .find(element => element.getBoundingClientRect().width > 0);
+    let copiedText;
+    clipboard.writeText = async (text) => { copiedText = text; };
+    try {
+      button.click();
+      return copiedText;
+    } finally {
+      delete clipboard.writeText;
+    }
+  })()`)
+  await waitFor(`document.querySelector('[aria-label="${copiedLabel}"]')`)
+  return text
+}
 async function setChatFontSize(size) {
   await evaluate(`document.getElementById('chat-font-size').click()`)
   await waitFor(`document.querySelector('[role="option"][data-state="checked"]')`)
@@ -831,12 +849,8 @@ app
       `document.querySelector('[data-slot="trace-collapsible-content"]')?.textContent.includes('selected evidence')`
     )
     await click('Response activity')
-    await click('Copy message')
-    await waitFor(`document.querySelector('[aria-label="Message copied"]')`)
-    assert.equal(await electron.clipboard.readText(), 'Explain photosynthesis')
-    await click('Copy answer')
-    await waitFor(`document.querySelector('[aria-label="Answer copied"]')`)
-    assert.ok((await electron.clipboard.readText()).includes('The document discusses'))
+    assert.equal(await copyChatText('Copy message', 'Message copied'), 'Explain photosynthesis')
+    assert.match(await copyChatText('Copy answer', 'Answer copied'), /The document discusses/)
     console.log('PASS: aligned messages, collapsible response activity and message copy feedback')
     await click('Rename conversation')
 
