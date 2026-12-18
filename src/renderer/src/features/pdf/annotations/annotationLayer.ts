@@ -1,4 +1,5 @@
 import type { PDFPageView } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs'
+import { cn } from 'cn'
 import { buttonVariants } from '@/components/ui/button'
 import type { Annotation, AnnotationModel, NoteAnnotation, PdfRect, TextAnnotation } from './model'
 import type { AnnotationTool, HighlightStyle } from './types'
@@ -432,12 +433,12 @@ export class AnnotationLayer {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('aria-label', 'Open note')
-    button.className = buttonVariants({
-      variant: 'outline',
-      size: 'icon-xs',
-      className:
-        'lepisNoteEditor absolute z-[6] touch-none cursor-grab active:cursor-grabbing [&.selectedEditor]:border-ring [&.selectedEditor]:bg-accent'
-    })
+    button.className = cn(
+      buttonVariants({ size: 'icon-xs' }),
+      'lepisNoteEditor absolute z-[6] touch-none cursor-grab shadow-xs transition-[color,background-color,border-color,box-shadow] active:cursor-grabbing',
+      'border border-[#a68d54] bg-[#f7eab0] text-black hover:bg-[#f2df94] focus-visible:border-[#806749] focus-visible:ring-[#806749]/60',
+      '[&.selectedEditor]:outline-2 [&.selectedEditor]:outline-offset-2 [&.selectedEditor]:outline-[#806749] [&.selectedEditor]:outline-solid'
+    )
     const icon = document.createElement('span')
     icon.className = 'pointer-events-none size-[65%] bg-current'
     icon.style.mask = noteIconMask
