@@ -117,6 +117,13 @@ export class ChatStore {
     this.setDocumentPath(document)
     return document
   }
+  copyIndexKey(sourceKey: string, savedKey: string): void {
+    this.db
+      .prepare(
+        'INSERT INTO document_indices(key,version) SELECT ?,version FROM document_indices WHERE key=? ON CONFLICT(key) DO NOTHING'
+      )
+      .run(savedKey, sourceKey)
+  }
   document(version: string): { name: string; path: string; pages: number } {
     const row = this.db
       .prepare('SELECT name,path,pages FROM documents WHERE version=?')

@@ -61,8 +61,8 @@ PDF bytes, the PDF.js version and the index format identifies a persistent cache
 an unchanged PDF reuses saved passages and coordinates, including after app restart, without
 extracting text or rendering every page again. Cache hits return only document metadata to the renderer; passages remain in SQLite.
 For PDFs opened from disk, the main process hashes the viewer's file snapshot as a stream.
-Changed bytes or an updated indexing engine require analysis again; annotation-only changes can
-still resolve to the same content version and retain valid conversations. Opening a PDF alone
+An annotation-only save in Sunny associates the saved bytes with the source index when one
+exists. Other changed bytes or an updated indexing engine require analysis again. Opening a PDF alone
 starts no AI indexing or cloud request. Markdown, math and chat UI code are loaded when chat is first opened.
 
 SQLite FTS5 stores passages. For a question, the chosen model prepares search queries with

@@ -9,10 +9,9 @@ import type {
 } from '../../shared/ai'
 import { aiProviders } from '../../shared/ai'
 import { getMainWindow } from '../window'
-import { AiService } from './service'
+import type { AiService } from './service'
 
-export function registerAiIpc(directory: string): void {
-  const service = new AiService(directory)
+export function registerAiIpc(service: AiService): void {
   service.auth.onState((state) => {
     const window = getMainWindow()
     if (window && !window.isDestroyed()) window.webContents.send('ai:login-state', state)

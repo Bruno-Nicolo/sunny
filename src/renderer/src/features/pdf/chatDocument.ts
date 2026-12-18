@@ -71,6 +71,14 @@ async function digest(data: Uint8Array): Promise<string> {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+export async function chatIndexKey(source: PdfSource): Promise<string> {
+  const hash =
+    source.kind === 'file'
+      ? await window.lepis.hashPdfSource(source.url)
+      : await digest(new Uint8Array(source.data))
+  return `pdf-index-1:${pdfjsVersion}:${hash}`
+}
+
 /** Open a saved index, extracting and persisting passages only for a new file identity. */
 export async function prepareChatDocument(
   document: PDFDocumentProxy,
@@ -81,11 +89,7 @@ export async function prepareChatDocument(
   source: PdfSource
 ): Promise<ChatDocument> {
   signal.throwIfAborted()
-  const hash =
-    source.kind === 'file'
-      ? await window.lepis.hashPdfSource(source.url)
-      : await digest(new Uint8Array(source.data))
-  const indexKey = `pdf-index-1:${pdfjsVersion}:${hash}`
+  const indexKey = await chatIndexKey(source)
   signal.throwIfAborted()
   const cached = await window.lepis.ai.openDocument(indexKey, file)
   signal.throwIfAborted()

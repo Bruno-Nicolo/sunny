@@ -44,6 +44,7 @@ export type SavePdfRequest = {
   filePath: string
   data: Uint8Array
   expectedMtimeMs: number
+  annotationIndexKey?: string
 }
 
 export type PdfCopyDestination = {

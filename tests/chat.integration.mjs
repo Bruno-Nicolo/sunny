@@ -311,6 +311,8 @@ app
     ipcMain.handle('pdf:close', () => {})
     ipcMain.handle('pdf:save', (_, request) => {
       files.set(request.filePath, request.data)
+      if (request.annotationIndexKey)
+        service.reuseDocumentIndex(request.annotationIndexKey, request.data)
       return { mtimeMs: 1, size: request.data.length }
     })
     ipcMain.handle('pdf:release-source', () => {})
@@ -1097,6 +1099,11 @@ app
       documents.get('first.pdf').version,
       originalVersion,
       'saved annotations do not change the source content version'
+    )
+    assert.equal(
+      indexed.filter((document) => document.path === 'first.pdf').length,
+      1,
+      'reopening after saving annotations must reuse the saved index'
     )
     await waitFor(
       `document.querySelectorAll('aside:not(.hidden) [aria-label="Recent chats"] li').length === 5`

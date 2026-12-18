@@ -15,11 +15,13 @@ import { createDraftStore } from './drafts'
 import { loadSession, saveSession } from './session'
 import { confirmWindowClose, getMainWindow } from './window'
 import { registerAiIpc } from './ai/ipc'
+import { AiService } from './ai/service'
 import { listDownloadPdfs } from './suggested-pdfs'
 
 export function registerIpc(): void {
   const userDataPath = app.getPath('userData')
-  registerAiIpc(userDataPath)
+  const ai = new AiService(userDataPath)
+  registerAiIpc(ai)
   const signatures = createSignatureStore(userDataPath)
   ipcMain.handle('signatures:list', () => signatures.list())
   ipcMain.handle('signatures:create', (_event, dataUrl: string) => signatures.create(dataUrl))
@@ -45,7 +47,22 @@ export function registerIpc(): void {
   })
   ipcMain.handle('pdf:release-source', (_event, source: PdfSource) => releasePdfSource(source))
   ipcMain.handle('pdf:stat', (_event, filePath: string) => statPdf(filePath))
-  ipcMain.handle('pdf:save', (_event, payload: SavePdfRequest) => savePdf(payload, userDataPath))
+  ipcMain.handle('pdf:save', async (event, payload: SavePdfRequest) => {
+    if (
+      event.sender !== getMainWindow()?.webContents ||
+      event.senderFrame !== event.sender.mainFrame
+    )
+      throw new Error('Untrusted PDF request.')
+    const stats = await savePdf(payload, userDataPath)
+    if (payload.annotationIndexKey) {
+      try {
+        ai.reuseDocumentIndex(payload.annotationIndexKey, payload.data)
+      } catch (error) {
+        console.error('Could not retain the saved PDF index.', error)
+      }
+    }
+    return stats
+  })
   const copyPaths = new WeakMap<WebContents, string | null>()
   ipcMain.handle('pdf:choose-copy', async ({ sender }, destination: PdfCopyDestination) => {
     const window = getMainWindow()

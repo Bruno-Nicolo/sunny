@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type {
   AiProvider,
@@ -112,6 +112,13 @@ export class AiService {
     const document = this.store.openDocument(key, file)
     if (document) this.currentVersions.set(document.path, document.version)
     return document
+  }
+  /** Associate an annotation-only save with the indexed content of its source PDF. */
+  reuseDocumentIndex(sourceKey: string, data: Uint8Array): void {
+    const prefix = /^([^:]+:[^:]+:)[a-f0-9]{64}$/.exec(sourceKey)?.[1]
+    if (!prefix) throw new Error('Invalid PDF index.')
+    const hash = createHash('sha256').update(data).digest('hex')
+    this.store.copyIndexKey(sourceKey, prefix + hash)
   }
   index(document: ChatDocumentIndex): void {
     this.validateDocumentFile(document.indexKey, document)

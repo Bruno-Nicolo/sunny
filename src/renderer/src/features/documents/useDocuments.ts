@@ -211,12 +211,20 @@ export function useDocuments(
         try {
           const saving = pages?.data ?? viewer.saveDocument()
           const revision = viewer.revision
-          const data = await saving
+          const [data, annotationIndexKey] = await Promise.all([
+            saving,
+            pages
+              ? undefined
+              : import('@/features/pdf/chatDocument')
+                  .then(({ chatIndexKey }) => chatIndexKey(tab.source))
+                  .catch(() => undefined)
+          ])
           const stats = await window.lepis.savePdf({
             tabId: id,
             filePath: tab.path,
             data,
-            expectedMtimeMs: tab.mtimeMs
+            expectedMtimeMs: tab.mtimeMs,
+            annotationIndexKey
           })
           const dirty = !pages && viewer.revision !== revision
           if (pages) {
