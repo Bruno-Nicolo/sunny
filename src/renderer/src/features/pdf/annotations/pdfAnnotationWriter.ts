@@ -119,7 +119,7 @@ export async function writeAnnotations(
       }
       storage.setValue(prefix + record.key, data)
     }
-    return await document.saveDocument()
+    return await (storage.size === 0 ? document.getData() : document.saveDocument())
   } finally {
     for (const bitmap of bitmaps) bitmap.close()
     clearSerializedAnnotations()

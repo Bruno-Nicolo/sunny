@@ -71,6 +71,17 @@ test('live text and drag updates form one reversible command; imports do not dir
   assert.equal(model.records.get('text').color, '#ff0000', 'A new edit replaces the redo branch')
 })
 
+test('saving after undoing an annotation returns the original PDF without an incremental save', async (t) => {
+  const document = await open(t, blankPdf)
+  const saveDocument = t.mock.method(document, 'saveDocument')
+  const model = new AnnotationModel(() => {})
+  model.change(undefined, textRecord)
+  model.undo()
+
+  assert.deepEqual(await writeAnnotations(document, model), blankPdf)
+  assert.equal(saveDocument.mock.callCount(), 0)
+})
+
 test('app-owned text saves incrementally, reopens and updates the original PDF object', async (t) => {
   const document = await open(t, blankPdf)
   const model = new AnnotationModel(() => {})
