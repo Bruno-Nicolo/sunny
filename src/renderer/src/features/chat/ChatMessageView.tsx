@@ -90,7 +90,7 @@ export function ChatMessageView({
             {message.attachments.map((attachment) => (
               <button
                 key={attachment.id}
-                className="chat-saved-selection max-w-40 rounded-[6px] border border-border p-[5px] text-left text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="chat-saved-selection max-w-40 rounded-[6px] border border-border p-[5px] text-left text-[0.8em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 disabled={stale || attachment.kind === 'file'}
                 onClick={() => {
                   if (attachment.kind !== 'file') onCitation(attachment)
@@ -130,7 +130,7 @@ export function ChatMessageView({
                 <Textarea
                   autoFocus
                   aria-label="Message text"
-                  style={{ fontSize: 'var(--chat-font-size)' }}
+                  style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
                   value={editText}
                   maxLength={16000}
                   disabled={saving}
@@ -139,7 +139,7 @@ export function ChatMessageView({
                     if (event.key === 'Escape' && !saving) setEditing(false)
                   }}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[0.85em] text-muted-foreground">
                   Sending replaces this message and removes all later messages.
                 </p>
                 <div className="flex justify-end gap-2">
@@ -147,6 +147,7 @@ export function ChatMessageView({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    className="text-[0.85em]"
                     disabled={saving}
                     onClick={() => setEditing(false)}
                   >
@@ -155,6 +156,7 @@ export function ChatMessageView({
                   <Button
                     type="submit"
                     size="sm"
+                    className="text-[0.85em]"
                     disabled={
                       !editable || saving || (!editText.trim() && !message.attachments.length)
                     }
@@ -179,7 +181,7 @@ export function ChatMessageView({
             <time
               dateTime={new Date(message.createdAt).toISOString()}
               title={timestampTitle}
-              className="mr-1 text-[11px] font-normal"
+              className="mr-1 text-[0.8em] font-normal"
             >
               {timestamp}
             </time>
@@ -218,10 +220,10 @@ export function ChatMessageView({
           </MessageFooter>
         )}
         {message.status === 'stopped' && (
-          <p className="mt-2 text-xs text-muted-foreground">Response interrupted.</p>
+          <p className="mt-2 text-[0.85em] text-muted-foreground">Response interrupted.</p>
         )}
         {message.status === 'error' && (
-          <p role="alert" className="mt-2 text-xs text-destructive">
+          <p role="alert" className="mt-2 text-[0.85em] text-destructive">
             {message.error}
           </p>
         )}
@@ -275,7 +277,7 @@ export function ChatMessageView({
               )}
             </div>
             <time
-              className="ml-2 shrink-0 text-[11px] font-normal text-muted-foreground/70"
+              className="ml-2 shrink-0 text-[0.8em] font-normal text-muted-foreground/70"
               dateTime={new Date(message.createdAt).toISOString()}
               title={timestampTitle}
             >

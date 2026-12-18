@@ -50,11 +50,11 @@ export function ChatComposerDropZone({ disabled, onFiles, children }: Props): Re
       {dragging && !disabled && (
         <div
           role="status"
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-primary bg-background/95 text-sm text-foreground"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-primary bg-background/95 text-foreground"
         >
           <FilePlus className="mb-1 size-5 text-primary" />
           <span className="font-medium">Drop files to attach</span>
-          <span className="text-xs text-muted-foreground">PDF, text and images</span>
+          <span className="text-[0.85em] text-muted-foreground">PDF, text and images</span>
         </div>
       )}
     </InputGroup>

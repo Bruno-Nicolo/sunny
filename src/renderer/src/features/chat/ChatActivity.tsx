@@ -65,11 +65,7 @@ export const ChatActivity = memo(function ChatActivity({
     </Tooltip>
   )
   return (
-    <Trace
-      className="chat-activity [&_[data-slot=trace-line]]:text-xs/5"
-      aria-label="Response work"
-      aria-busy={running}
-    >
+    <Trace aria-label="Response work" aria-busy={running}>
       <TraceCollapsible open={running || open} onOpenChange={setOpen}>
         {running ? (
           <div className="border-b pb-2">

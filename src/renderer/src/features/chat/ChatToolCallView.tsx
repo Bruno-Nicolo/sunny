@@ -42,17 +42,17 @@ export const ChatToolCallView = memo(function ChatToolCallView({
             )}
           </TraceLine>
         </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent className="space-y-3 text-xs">
+        <TraceCollapsibleContent className="space-y-3">
           <div className="space-y-1">
             <p className="font-medium">Input</p>
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-[11px]">
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-[0.9em]">
               {typeof tool.input === 'string' ? tool.input : JSON.stringify(tool.input, null, 2)}
             </pre>
           </div>
           {tool.output !== undefined && (
             <div className="space-y-1">
               <p className="font-medium">Output</p>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-[11px]">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-[0.9em]">
                 {tool.output}
               </pre>
             </div>

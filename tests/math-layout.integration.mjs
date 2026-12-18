@@ -28,7 +28,7 @@ async function main() {
     fs.writeFileSync(
       htmlPath,
       `<!doctype html><html><head>${styles}</head><body>
-    <div style="width:340px;--chat-font-size:20px" class="p-4">
+    <div style="width:340px;font-size:20px" class="p-4">
       ${render(`\\[${formula}\\]`)}
       ${render(String.raw`\[\sum_{i=1}^{n} \frac{x_i^2}{\sqrt{1+x_i}} = \int_0^1 t^2 \, dt\]`)}
     </div>
@@ -40,7 +40,7 @@ async function main() {
       for (const width of [300, 500]) {
         await window.webContents.executeJavaScript(`(() => {
           const container = document.querySelector('body > div')
-          container.style.setProperty('--chat-font-size', '${size}px')
+          container.style.fontSize = '${size}px'
           container.style.width = '${width}px'
         })()`)
         const measurements = await window.webContents
@@ -82,6 +82,7 @@ async function main() {
           'superscripts use the KaTeX script font size'
         )
         for (const measured of measurements) {
+          assert.equal(measured.fontSize, `${size}px`)
           assert.deepEqual(measured.clipped, [], `clipped formula at ${size}px / ${width}px`)
           assert.ok(measured.minLeft >= measured.left - 1, 'formula start remains reachable')
           assert.ok(

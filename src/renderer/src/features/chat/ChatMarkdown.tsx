@@ -46,7 +46,7 @@ function ChatLink({ href, children }: ComponentProps<'a'>): React.JSX.Element {
     const source = sources?.get(href.slice(8))
     return source && onCitation ? (
       <button
-        className="chat-source inline cursor-pointer rounded-[4px] border border-border bg-muted px-[5px] py-px text-[11px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
+        className="chat-source inline cursor-pointer rounded-[4px] border border-border bg-muted px-[5px] py-px text-[0.8em] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:opacity-50"
         disabled={stale}
         title={stale ? 'This citation belongs to an older PDF version.' : source.text}
         onClick={() => onCitation(source)}
@@ -136,7 +136,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   return (
     <CitationContext.Provider value={citations}>
       <div
-        className="chat-markdown text-[length:var(--chat-font-size,14px)] leading-[1.65] group-data-[align=end]/message:whitespace-pre-wrap
+        className="chat-markdown leading-[1.65] group-data-[align=end]/message:whitespace-pre-wrap
           [&>:first-child]:mt-0 [&>:last-child]:mb-0
           [&_:is(p,ul,ol,pre,blockquote)]:my-[0.65em]
           [&_ul]:list-disc [&_ul]:pl-[1.5em] [&_ol]:list-decimal [&_ol]:pl-[1.5em]

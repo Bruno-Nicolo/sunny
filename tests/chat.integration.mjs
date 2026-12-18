@@ -47,6 +47,16 @@ const click = (label) =>
       } else element.click();
     })()`
   )
+async function setChatFontSize(size) {
+  await evaluate(`document.getElementById('chat-font-size').click()`)
+  await waitFor(`document.querySelector('[role="option"][data-state="checked"]')`)
+  await evaluate(
+    `Array.from(document.querySelectorAll('[role="option"]')).find(option => option.textContent === '${size} px').click()`
+  )
+  await waitFor(
+    `getComputedStyle(document.querySelector('[aria-label="Message AI"]')).fontSize === '${size}px'`
+  )
+}
 const setInput = (label, text) =>
   evaluate(`(() => {
   const input = Array.from(document.querySelectorAll('[aria-label="${label}"]')).find(element => element.getBoundingClientRect().width > 0);
@@ -358,14 +368,7 @@ app
       false
     )
     await waitFor(`document.querySelector('[aria-label="AI settings"]') !== null`)
-    await evaluate(`document.getElementById('chat-font-size').click()`)
-    await waitFor(`document.querySelector('[role="option"][data-state="checked"]')`)
-    await evaluate(
-      `Array.from(document.querySelectorAll('[role="option"]')).find(option => option.textContent === '20 px').click()`
-    )
-    await waitFor(
-      `getComputedStyle(document.querySelector('[aria-label="Message AI"]')).fontSize === '20px'`
-    )
+    await setChatFontSize(20)
     assert.equal(service.store.settings().chatFontSize, 20)
     assert.equal(
       await evaluate(`document.querySelectorAll('[role="dialog"] [role="tab"]').length`),
@@ -640,6 +643,12 @@ app
       ),
       /^Working for \d+s$/
     )
+    assert.equal(
+      await evaluate(
+        `getComputedStyle(document.querySelector('[aria-label="Response work"] [role="status"] [data-slot="trace-title"]')).fontSize`
+      ),
+      '20px'
+    )
     fs.writeFileSync('/tmp/lepis-chat-reasoning.png', (await win.webContents.capturePage()).toPNG())
     await waitFor(
       `document.querySelector('.chat-source') && document.querySelector('.katex') && document.querySelector('[aria-label="Send message"]')`
@@ -696,6 +705,51 @@ app
     await waitFor(
       `document.querySelector('[aria-label="Tool call: search_document"]').textContent.includes('photosynthesis')`
     )
+    const responseFontSizes = () =>
+      evaluate(`Object.fromEntries(Object.entries({
+      answer: '[aria-label="AI answer"] [data-slot="bubble-content"] .chat-markdown',
+      message: '[aria-label="Your message"] .chat-markdown',
+      activity: '[aria-label="Response activity"] [data-slot="trace-title"]',
+      reasoning: '[aria-label="Model reasoning"] .chat-markdown',
+      update: '[aria-label="Assistant update"] .chat-markdown',
+      tool: '[aria-label="Show tool call: search_document"] [data-slot="trace-title"]',
+      toolInputLabel: '[aria-label="Tool call: search_document"] p',
+      toolInput: '[aria-label="Tool call: search_document"] [data-slot="trace-collapsible-content-inner"] > div:first-child > pre',
+      toolOutput: '[aria-label="Tool call: search_document"] [data-slot="trace-collapsible-content-inner"] > div:nth-child(2) > pre',
+      citation: '.chat-source',
+      timestamp: '[aria-label="AI answer"] time'
+    }).map(([part, selector]) => [part, getComputedStyle(document.querySelector(selector)).fontSize]))`)
+    assert.deepEqual(await responseFontSizes(), {
+      answer: '20px',
+      message: '20px',
+      activity: '20px',
+      reasoning: '20px',
+      update: '20px',
+      tool: '20px',
+      toolInputLabel: '20px',
+      toolInput: '18px',
+      toolOutput: '18px',
+      citation: '16px',
+      timestamp: '16px'
+    })
+    await click('AI settings')
+    await waitFor(`document.getElementById('chat-font-size')`)
+    await setChatFontSize(24)
+    assert.deepEqual(await responseFontSizes(), {
+      answer: '24px',
+      message: '24px',
+      activity: '24px',
+      reasoning: '24px',
+      update: '24px',
+      tool: '24px',
+      toolInputLabel: '24px',
+      toolInput: '21.6px',
+      toolOutput: '21.6px',
+      citation: '19.2px',
+      timestamp: '19.2px'
+    })
+    await setChatFontSize(20)
+    await evaluate(`document.querySelector('[role="dialog"] [data-slot="dialog-close"]').click()`)
     await click('Show tool call: search_document')
     fs.writeFileSync('/tmp/lepis-chat-tools.png', (await win.webContents.capturePage()).toPNG())
     await click('Response activity')
@@ -734,14 +788,6 @@ app
         `document.querySelector('[aria-label="Response activity"]').textContent.startsWith('Worked for ')`
       )
     )
-    for (const label of ['Your message', 'AI answer']) {
-      assert.equal(
-        await evaluate(
-          `getComputedStyle(document.querySelector('[aria-label="${label}"] .chat-markdown')).fontSize`
-        ),
-        '20px'
-      )
-    }
     const recorded = service.store.get(service.store.list('first.pdf')[0].id).messages.at(-1)
     assert.ok(
       recorded.work.parts.some(

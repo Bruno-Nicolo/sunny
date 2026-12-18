@@ -1,12 +1,5 @@
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -660,7 +653,7 @@ export function ChatPanel({
     <div
       className="flex h-full min-h-0 flex-col bg-background"
       aria-label="AI chat panel"
-      style={{ '--chat-font-size': `${status?.settings.chatFontSize ?? 14}px` } as CSSProperties}
+      style={{ fontSize: status?.settings.chatFontSize ?? 14 }}
     >
       <div className="flex h-12 shrink-0 items-center gap-1 border-y ps-3 pe-1">
         {historyOpen ? (
@@ -822,14 +815,14 @@ export function ChatPanel({
           {indexProgress && (
             <p
               role="status"
-              className="flex items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground"
+              className="flex items-center gap-2 border-b px-3 py-2 text-muted-foreground"
             >
               <LoaderCircle className="size-3 animate-spin" />
               {indexProgress}
             </p>
           )}
           {stale && (
-            <div className="border-b bg-muted px-3 py-2 text-xs">
+            <div className="border-b bg-muted px-3 py-2">
               The PDF content changed. This conversation belongs to an older version; its citations
               are unavailable.
               <Button variant="link" size="xs" onClick={newChat}>
@@ -959,7 +952,7 @@ export function ChatPanel({
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 border-t px-3 py-2 text-xs text-destructive"
+              className="flex items-start gap-2 border-t px-3 py-2 text-destructive"
             >
               <span className="min-w-0 flex-1 break-words">{error}</span>
               {!document && !indexProgress && (
@@ -1018,7 +1011,7 @@ export function ChatPanel({
                 }}
               />
               {attachingFiles && (
-                <p role="status" className="text-xs text-muted-foreground">
+                <p role="status" className="text-[0.85em] text-muted-foreground">
                   Reading attachments…
                 </p>
               )}
@@ -1032,7 +1025,7 @@ export function ChatPanel({
                           : `Remove selection on page ${attachment.page}`
                       return (
                         <div
-                          className="relative w-24 rounded-md border p-1.5 text-[11px] [&_img]:h-12"
+                          className="relative w-24 rounded-md border p-1.5 text-[0.8em] [&_img]:h-12"
                           key={attachment.id}
                         >
                           <Tooltip>
@@ -1082,7 +1075,7 @@ export function ChatPanel({
                 </>
               )}
               {summarize && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 text-[0.85em] text-muted-foreground">
                   <span className="flex-1">
                     Full document summary · may require multiple AI requests
                   </span>
@@ -1106,7 +1099,7 @@ export function ChatPanel({
                     ref={composerRef}
                     aria-label="Message AI"
                     className="max-h-40 min-h-20"
-                    style={{ fontSize: 'var(--chat-font-size)' }}
+                    style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
                     placeholder={
                       !connected ? 'Connect an AI service in settings' : 'Ask about this PDF…'
                     }
