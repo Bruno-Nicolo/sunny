@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { LayoutGrid, Minus, MousePointer2, Plus, Shapes } from 'lucide-react'
+import { LayoutGrid, Minus, MousePointer2, Plus } from 'lucide-react'
 import { ToolbarButton } from '@/components/ToolbarButton'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -159,14 +159,6 @@ export function DocumentToolbar({
             signed={activeTab.view.signed}
             onAnnotationToolChange={onAnnotationToolChange}
           />
-          <ToolbarButton
-            label="Add shapes"
-            tooltip="Add shapes (placeholder)"
-            aria-disabled="true"
-            className="cursor-default text-muted-foreground"
-          >
-            <Shapes />
-          </ToolbarButton>
           {signatureControl}
         </div>
         <Separator orientation="vertical" className="data-[orientation=vertical]:h-5" />
