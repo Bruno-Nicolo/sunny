@@ -77,6 +77,46 @@ async function run() {
   }
 
   await waitFor(`document.querySelectorAll('${marker}').length === 1`)
+  const zoomGeometry = await evaluate(() => {
+    const button = document.querySelector('.visible .lepisNoteEditor')
+    const page = button.closest('.page')
+    const container = page.closest('.pdf-viewer-container')
+    function geometry() {
+      const bounds = button.getBoundingClientRect()
+      const layer = button.parentElement.getBoundingClientRect()
+      return {
+        scale: layer.width,
+        offset: [(bounds.left - layer.left) / layer.width, (bounds.top - layer.top) / layer.height],
+        size: [bounds.width / layer.width, bounds.height / layer.height]
+      }
+    }
+    const before = geometry()
+    const samples = [-100, -100, 100, 100].map((deltaY) => {
+      const { x, y, width, height } = container.getBoundingClientRect()
+      container.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+          clientX: x + width / 2,
+          clientY: y + height / 2
+        })
+      )
+      return geometry()
+    })
+    return { before, samples }
+  })
+  assert.ok(zoomGeometry.samples[0].scale > zoomGeometry.before.scale, 'Pinch must zoom the page')
+  for (const sample of zoomGeometry.samples) {
+    for (const property of ['offset', 'size']) {
+      const expected = zoomGeometry.before[property]
+      assert.ok(
+        sample[property].every((value, axis) => Math.abs(value - expected[axis]) < 0.002),
+        `Note ${property} changed relative to the page during zoom: ${sample[property]} vs ${expected}`
+      )
+    }
+  }
   const pointAt = (event) =>
     evaluate(
       `document.querySelector('${marker}').dispatchEvent(new PointerEvent('${event}', { pointerType: 'mouse', bubbles: true }))`
