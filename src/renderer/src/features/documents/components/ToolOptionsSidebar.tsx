@@ -38,7 +38,7 @@ export function ToolOptionsSidebar({
 
   return (
     <SidebarProvider
-      className="pointer-events-none absolute start-3 top-16 bottom-3 z-30 min-h-0 w-auto items-start"
+      className="pointer-events-none absolute start-3 top-(--pdf-page-top-inset) bottom-3 z-30 min-h-0 w-auto items-start"
       style={{ '--sidebar-width': '260px' } as CSSProperties}
     >
       <Sidebar
@@ -51,7 +51,7 @@ export function ToolOptionsSidebar({
         data-signature-options={signatureOptions ? '' : undefined}
         aria-label={label}
       >
-        <SidebarContent className="px-3 py-5">
+        <SidebarContent className="p-5">
           {signatureOptions ?? (
             <AnnotationToolOptions
               key={annotationTool}

@@ -195,6 +195,15 @@ app
       ),
       'true'
     )
+    assert.equal(
+      await evaluate(`(() => {
+        const sidebar = document.querySelector('[aria-label="Highlight tool settings"]').getBoundingClientRect();
+        const page = document.querySelector('.visible .pdfViewer .page').getBoundingClientRect();
+        return sidebar.top - page.top;
+      })()`),
+      0,
+      'the floating options align with the top of the PDF page'
+    )
     await evaluate(`document.querySelector('[aria-label="Highlight text"]').click()`)
     console.log(
       'PASS: highlighter opens with valid defaults when the saved session has no tool preferences'

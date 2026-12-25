@@ -49,6 +49,7 @@
 }
 
 #root {
+  --pdf-page-top-inset: 70px;
   height: 100%;
 }
 
@@ -70,7 +71,7 @@
 }
 
 .pdf-viewer-container .pdfViewer {
-  padding-block: 70px 36px;
+  padding-block: var(--pdf-page-top-inset) 36px;
 }
 
 .pdf-viewer-container .pdfViewer .page {
