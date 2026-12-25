@@ -373,7 +373,7 @@ app
     assert.equal(await evaluate(count(3)), true)
     console.log('PASS: invalid images show an error without adding an annotation')
     await evaluate(`window.testCommands.run('save')`)
-    await waitFor(`document.body.textContent.includes('Saved')`)
+    await waitFor(`document.body.textContent.includes('File saved')`)
     assert.equal(saved.has('first.pdf'), false)
     assert.match(saved.get('second.pdf').toString('latin1'), /\/Subtype\s*\/Image/)
     assert.equal(

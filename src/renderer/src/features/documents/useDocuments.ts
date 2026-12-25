@@ -244,7 +244,7 @@ export function useDocuments(
               return true
             }
           }
-          showMessage(dirty ? 'Saved. Newer changes are still unsaved.' : 'Saved')
+          showMessage(dirty ? 'Saved. Newer changes are still unsaved.' : 'File saved')
           return !dirty
         } catch (error) {
           if (error instanceof Error && error.message.includes('FILE_CHANGED_EXTERNALLY'))

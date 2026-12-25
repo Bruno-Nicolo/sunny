@@ -1107,6 +1107,17 @@ app
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
     await waitFor(`document.querySelector('[aria-label="first.pdf"] > span.size-2') === null`)
+    await waitFor(`(() => {
+      const toast = document.querySelector('.document-canvas > [role="status"]');
+      const composer = document.querySelector('#ai-chat-panel [aria-label="Message AI"]');
+      if (toast?.textContent !== 'File saved' || !composer?.getBoundingClientRect().width) return false;
+      const rect = toast.getBoundingClientRect();
+      const panel = document.querySelector('.document-canvas').getBoundingClientRect();
+      const chat = document.querySelector('#ai-chat-panel').getBoundingClientRect();
+      return rect.width >= 240 && rect.left >= panel.left && rect.right < chat.left &&
+        Math.abs(panel.right - rect.right - 16) < 1 &&
+        Math.abs(panel.bottom - rect.bottom - 16) < 1;
+    })()`)
     await click('Highlight text')
     await click('Close first.pdf')
     await waitFor(`document.querySelector('[aria-label="first.pdf"]') === null`)

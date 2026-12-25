@@ -427,16 +427,20 @@ function App(): React.JSX.Element {
                 onTextEditorChange={onTextEditorChange}
               />
               {renderToolbar(control, placing)}
+              <div
+                role="status"
+                className="absolute right-4 bottom-4 z-50 min-w-[min(240px,calc(100%_-_2rem))] max-w-[calc(100%_-_2rem)]"
+              >
+                {message && (
+                  <div className="rounded-md border bg-popover px-3 py-2 text-sm wrap-anywhere text-popover-foreground shadow-lg">
+                    {message}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </SignatureTool>
       </ChatDock>
-
-      {message && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-lg">
-          {message}
-        </div>
-      )}
 
       <RecoveryDialog
         drafts={recoveryDrafts ?? []}
