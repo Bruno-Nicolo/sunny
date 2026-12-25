@@ -183,18 +183,32 @@ app
       2
     )
     const insets = await evaluate(`(() => {
-      const header = document.querySelector('header');
-      const tab = header.querySelector('.document-tab[data-active="true"]').getBoundingClientRect();
+      const bar = document.querySelector('header .window-header');
+      const header = bar.getBoundingClientRect();
+      const tab = bar.querySelector('.document-tab[data-active="true"]').getBoundingClientRect();
       const canvas = document.querySelector('.document-canvas').getBoundingClientRect();
+      const border = parseFloat(getComputedStyle(bar).borderBottomWidth);
       return {
-        aboveTab: tab.top - header.getBoundingClientRect().top,
-        belowTab: canvas.top - tab.bottom,
+        headerHeight: header.height,
+        border,
+        aboveTab: tab.top - header.top,
+        belowTab: header.bottom - border - tab.bottom,
+        top: canvas.top - header.bottom,
         left: canvas.left,
         right: window.innerWidth - canvas.right,
         bottom: window.innerHeight - canvas.bottom
       };
     })()`)
-    assert.deepEqual(insets, { aboveTab: 8, belowTab: 8, left: 8, right: 8, bottom: 8 })
+    assert.deepEqual(insets, {
+      headerHeight: 44,
+      border: 1,
+      aboveTab: 5.5,
+      belowTab: 5.5,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0
+    })
     await evaluate(
       `document.querySelector('header .document-tab[aria-label="startup.pdf"]').focus()`
     )
