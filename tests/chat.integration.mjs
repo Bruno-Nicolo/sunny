@@ -93,18 +93,21 @@ const dragChatFiles = (type, target = 'textarea') =>
 
 async function editConversationTitle(text, key) {
   await click('Rename conversation')
-  await waitFor(`document.activeElement?.getAttribute('aria-label') === 'Conversation title'`)
-  await evaluate(`(async () => {
-    const input = document.activeElement;
+  await waitFor(`(() => {
+    const input = document.querySelector('#ai-chat-panel input[aria-label="Conversation title"]');
+    if (!input) return false;
+    input.focus();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    await Promise.resolve();
-    const key = ${JSON.stringify(key ?? null)};
-    if (key) {
-      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-    } else {
-      input.blur();
-    }
+    queueMicrotask(() => {
+      const key = ${JSON.stringify(key ?? null)};
+      if (key) {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      } else {
+        input.blur();
+      }
+    });
+    return true;
   })()`)
 }
 
