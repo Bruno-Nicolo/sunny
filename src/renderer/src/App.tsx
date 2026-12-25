@@ -20,7 +20,6 @@ import { defaultHighlightStyle, type HighlightStyle } from '../../shared/highlig
 import type { ChatAttachment } from '../../shared/ai'
 import { ChatDock } from '@/features/chat/ChatDock'
 import { SignatureTool } from '@/features/pdf/signatures/SignatureTool'
-import { cn } from '@/lib/utils'
 
 function App(): React.JSX.Element {
   const [selectedTool, setSelectedTool] = useState<AnnotationTool | 'signature'>('none')
@@ -345,28 +344,6 @@ function App(): React.JSX.Element {
         void openPaths(paths)
       }}
     >
-      {tabs.length > 0 ? (
-        <header className="shrink-0">
-          <TabBar
-            tabs={tabs}
-            activeId={activeId}
-            theme={theme}
-            chatOpen={chatOpen}
-            onToggleChat={() => setChatOpen((open) => !open)}
-            onSelect={(id) => {
-              if (signatureActive && id !== activeId) changeAnnotationTool('none')
-              selectTab(id)
-            }}
-            onReorder={reorderTab}
-            onClose={(id) => void closeTab(id)}
-            onOpen={() => void openDialog()}
-            onCycleTheme={cycleTheme}
-          />
-        </header>
-      ) : (
-        <div aria-hidden="true" className="titlebar-drag absolute inset-x-0 top-0 z-10 h-12" />
-      )}
-
       <ChatDock
         shortcutsEnabled={shortcutsEnabled}
         onAskAI={askAI}
@@ -379,6 +356,27 @@ function App(): React.JSX.Element {
         getViewer={getChatViewer}
         onSelectionTool={() => changeAnnotationTool('none')}
       >
+        {tabs.length > 0 ? (
+          <header className="shrink-0">
+            <TabBar
+              tabs={tabs}
+              activeId={activeId}
+              theme={theme}
+              chatOpen={chatOpen}
+              onToggleChat={() => setChatOpen((open) => !open)}
+              onSelect={(id) => {
+                if (signatureActive && id !== activeId) changeAnnotationTool('none')
+                selectTab(id)
+              }}
+              onReorder={reorderTab}
+              onClose={(id) => void closeTab(id)}
+              onOpen={() => void openDialog()}
+              onCycleTheme={cycleTheme}
+            />
+          </header>
+        ) : (
+          <div aria-hidden="true" className="titlebar-drag absolute inset-x-0 top-0 z-10 h-12" />
+        )}
         <SignatureTool
           active={signatureActive}
           documentId={activeId}
@@ -390,7 +388,7 @@ function App(): React.JSX.Element {
           onError={showMessage}
         >
           {({ control, panel, placing }) => (
-            <div className="document-stage gap-2">
+            <div className="document-canvas overflow-hidden">
               <ToolOptionsSidebar
                 canAnnotate={activeTab?.view.canAnnotate ?? false}
                 annotationTool={annotationTool}
@@ -401,38 +399,31 @@ function App(): React.JSX.Element {
                 textSettings={textEditor?.id === activeId ? textEditor.settings : null}
                 onHighlightStyleChange={changeHighlightStyle}
               />
-              <div
-                className={cn(
-                  'document-canvas',
-                  tabs.length > 0 && 'mb-2 overflow-hidden rounded-xl border'
-                )}
-              >
-                <DocumentWorkspace
-                  onAskAI={askAI}
-                  tabs={tabs}
-                  invertColors={invertColors}
-                  activeId={activeId}
-                  ready={ready}
-                  navigationOpen={navigationOpen}
-                  onNavigationOpenChange={setNavigationOpen}
-                  navigationTab={navigationTab}
-                  onNavigationTabChange={setNavigationTab}
-                  annotationTool={annotationTool}
-                  highlightStyle={highlightStyle}
-                  highlightFreehandOnly={highlightFreehandOnly}
-                  onOpen={() => void openDialog()}
-                  onOpenPath={(path) => openPaths([path])}
-                  onViewerHandle={registerDocumentViewer}
-                  onSavePages={(id, data, page, onSaved) => saveTab(id, { data, page, onSaved })}
-                  onExportPages={exportPages}
-                  onPageDraftChange={(id, pageDraft) => updateTab(id, { pageDraft })}
-                  onDirtyChange={(id, dirty) => updateTab(id, { dirty })}
-                  onSnapshot={(id, view) => updateTab(id, { view })}
-                  onError={(id, error) => updateTab(id, { error })}
-                  onTextEditorChange={onTextEditorChange}
-                />
-                {renderToolbar(control, placing)}
-              </div>
+              <DocumentWorkspace
+                onAskAI={askAI}
+                tabs={tabs}
+                invertColors={invertColors}
+                activeId={activeId}
+                ready={ready}
+                navigationOpen={navigationOpen}
+                onNavigationOpenChange={setNavigationOpen}
+                navigationTab={navigationTab}
+                onNavigationTabChange={setNavigationTab}
+                annotationTool={annotationTool}
+                highlightStyle={highlightStyle}
+                highlightFreehandOnly={highlightFreehandOnly}
+                onOpen={() => void openDialog()}
+                onOpenPath={(path) => openPaths([path])}
+                onViewerHandle={registerDocumentViewer}
+                onSavePages={(id, data, page, onSaved) => saveTab(id, { data, page, onSaved })}
+                onExportPages={exportPages}
+                onPageDraftChange={(id, pageDraft) => updateTab(id, { pageDraft })}
+                onDirtyChange={(id, dirty) => updateTab(id, { dirty })}
+                onSnapshot={(id, view) => updateTab(id, { view })}
+                onError={(id, error) => updateTab(id, { error })}
+                onTextEditorChange={onTextEditorChange}
+              />
+              {renderToolbar(control, placing)}
             </div>
           )}
         </SignatureTool>

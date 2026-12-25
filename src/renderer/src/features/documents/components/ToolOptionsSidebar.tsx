@@ -38,19 +38,20 @@ export function ToolOptionsSidebar({
 
   return (
     <SidebarProvider
-      className="min-h-0 w-auto shrink-0"
+      className="pointer-events-none absolute start-3 top-16 bottom-3 z-30 min-h-0 w-auto items-start"
       style={{ '--sidebar-width': '260px' } as CSSProperties}
     >
       <Sidebar
+        variant="floating"
         collapsible="none"
-        className="min-h-0 w-[var(--sidebar-width)] shrink-0 bg-background text-foreground"
+        className="tool-options-sidebar pointer-events-auto h-auto max-h-full min-h-0 w-[var(--sidebar-width)]"
         role="complementary"
         data-sidebar="sidebar"
         data-text-settings={annotationTool === 'text' ? '' : undefined}
         data-signature-options={signatureOptions ? '' : undefined}
         aria-label={label}
       >
-        <SidebarContent className="px-2 py-4">
+        <SidebarContent className="px-3 py-5">
           {signatureOptions ?? (
             <AnnotationToolOptions
               key={annotationTool}

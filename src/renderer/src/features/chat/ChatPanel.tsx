@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -66,7 +67,7 @@ type Props = {
   visible: boolean
   getViewer(id: string): PdfDocumentHandle | null
   onWidth(width: number): void
-  onShowDocument(): void
+  onShowDocument?(): void
   onSelectRegion(callback: (attachment: ChatAttachment) => void): void
 }
 
@@ -578,7 +579,7 @@ export function ChatPanel({
   const cite = useCallback(
     (source: DocumentSource): void => {
       if (!document || stale) return
-      onShowDocument()
+      onShowDocument?.()
       requestAnimationFrame(() => {
         if (activeRef.current) getViewer(tab.id)?.showCitation(source)
       })
@@ -655,7 +656,15 @@ export function ChatPanel({
       aria-label="AI chat panel"
       style={{ fontSize: status?.settings.chatFontSize ?? 14 }}
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-y ps-3 pe-1">
+      <div
+        className={cn(
+          'flex h-12 shrink-0 items-center gap-1 border-b pe-1',
+          onShowDocument ? 'ps-[92px]' : 'ps-3'
+        )}
+      >
+        {onShowDocument && (
+          <div className="titlebar-drag absolute top-0 start-0 h-12 w-[92px]" aria-hidden="true" />
+        )}
         {historyOpen ? (
           <div className="mr-auto flex min-w-0 items-center gap-2">
             <Tooltip>
@@ -786,6 +795,16 @@ export function ChatPanel({
             </DialogContent>
           )}
         </Dialog>
+        {onShowDocument && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close AI chat"
+            onClick={onShowDocument}
+          >
+            <X />
+          </Button>
+        )}
       </div>
       {!status ? (
         <div className="space-y-3 p-4 text-sm">

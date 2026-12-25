@@ -349,6 +349,18 @@ app
     )
     console.log('PASS: highlight sidebar selects colors, toggles, and handles Escape')
     await chooseColor('Pink', 'Yellow')
+    assert.equal(
+      await evaluate(`(() => {
+        const canvas = document.querySelector('.document-canvas').getBoundingClientRect();
+        const workspace = document.querySelector('[data-invert-colors]').getBoundingClientRect();
+        const sidebar = document.querySelector('[aria-label="Highlight tool settings"][data-variant="floating"]')?.getBoundingClientRect();
+        return canvas.left === 0 && canvas.right === innerWidth && canvas.bottom === innerHeight &&
+          workspace.left === canvas.left && workspace.right === canvas.right &&
+          sidebar?.left > workspace.left && sidebar.right < workspace.right;
+      })()`),
+      true,
+      'the floating options overlap the full-width document workspace'
+    )
     await waitFor(
       `document.querySelector('.visible .annotationEditorLayer.highlightEditing') !== null`
     )

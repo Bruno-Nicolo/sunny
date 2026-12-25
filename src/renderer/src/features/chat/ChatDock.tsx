@@ -3,7 +3,6 @@ import type { Tab } from '@/features/documents/types'
 import type { PdfDocumentHandle } from '@/features/pdf/types'
 import type { ChatAttachment } from '../../../../shared/ai'
 import { useAppShortcuts } from '@/features/shortcuts/useAppShortcuts'
-import { cn } from '@/lib/utils'
 const ChatPanel = lazy(() =>
   import('./ChatPanel').then((module) => ({ default: module.ChatPanel }))
 )
@@ -107,8 +106,8 @@ export function ChatDock({
     shortcutsEnabled
   )
   return (
-    <div className={cn('relative flex min-h-0 flex-1', tabs.length > 0 && 'mx-2')}>
-      <div className={`flex min-w-0 flex-1 ${open && narrow && activeId ? 'hidden' : ''}`}>
+    <div className="relative flex min-h-0 flex-1">
+      <div className={`flex min-w-0 flex-1 flex-col ${open && narrow && activeId ? 'hidden' : ''}`}>
         {children}
       </div>
       {open && activeId && !narrow && (
@@ -121,7 +120,7 @@ export function ChatDock({
           aria-valuemax={maxWidth}
           aria-valuenow={width}
           tabIndex={0}
-          className="relative z-25 w-2 shrink-0 touch-none cursor-col-resize outline-none before:absolute before:inset-y-0 before:-inset-x-0.5"
+          className="relative z-25 -mx-1 w-2 shrink-0 touch-none cursor-col-resize outline-none"
           onKeyDown={(event) => {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
               event.preventDefault()
@@ -156,7 +155,7 @@ export function ChatDock({
             key={tab.id}
             id={tab.id === activeId ? 'ai-chat-panel' : undefined}
             style={{ width: narrow ? '100%' : width }}
-            className={`min-h-0 shrink-0 ${open && tab.id === activeId ? '' : 'hidden'}`}
+            className={`min-h-0 shrink-0 ${narrow ? '' : 'border-s'} ${open && tab.id === activeId ? '' : 'hidden'}`}
           >
             <Suspense fallback={<p className="p-4 text-sm">Opening AI chat…</p>}>
               <ChatPanel
@@ -168,9 +167,7 @@ export function ChatDock({
                 visible={open && tab.id === activeId}
                 getViewer={getViewer}
                 onWidth={applyWidth}
-                onShowDocument={() => {
-                  if (narrow) onOpenChange(false)
-                }}
+                onShowDocument={narrow ? () => onOpenChange(false) : undefined}
                 onSelectRegion={selectRegion}
               />
             </Suspense>

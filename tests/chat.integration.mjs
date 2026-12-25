@@ -383,6 +383,16 @@ app
       `document.querySelector('aside:not(.hidden) [aria-label="New chat"]')?.disabled === false`
     )
     assert.equal(generated.length, 0, 'opening chat does not call the model')
+    assert.equal(
+      await evaluate(`(() => {
+        const chat = document.querySelector('#ai-chat-panel').getBoundingClientRect();
+        const tabs = document.querySelector('main > div header').getBoundingClientRect();
+        return chat.top === 0 && chat.bottom === innerHeight && chat.right === innerWidth &&
+          tabs.right === chat.left;
+      })()`),
+      true,
+      'the chat fills the height beside the tabs and meets the window edge'
+    )
     assert.equal(await evaluate(`document.querySelector('[aria-label="Close AI chat"]')`), null)
     assert.equal(
       await evaluate(`(() => {
@@ -1263,6 +1273,12 @@ app
       deviceScaleFactor: 1,
       mobile: false
     })
+    await waitFor(`(() => {
+      const panel = document.querySelector('#ai-chat-panel');
+      const chat = panel.getBoundingClientRect();
+      return chat.top === 0 && chat.bottom === innerHeight &&
+        panel.querySelector('[aria-label="Close AI chat"]')?.getBoundingClientRect().width > 0;
+    })()`)
     await waitFor(
       `document.querySelector('.visible .pdf-viewer-container').getBoundingClientRect().width === 0`
     )
@@ -1295,6 +1311,9 @@ app
       'A draft to keep'
     )
     await win.webContents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride')
+    await waitFor(
+      `document.querySelector('[aria-label="Toggle AI chat"]').getBoundingClientRect().width > 0`
+    )
     await click('Toggle AI chat')
     win.webContents.send('menu:next-tab')
     await waitFor(
