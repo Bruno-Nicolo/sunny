@@ -177,7 +177,7 @@ function SortableTab({
             window.lepis.showTabContextMenu(tab.path)
           }}
           className={cn(
-            'document-tab group relative flex h-8 min-w-[120px] max-w-60 flex-1 basis-60 select-none items-center gap-2 rounded-md border border-transparent px-3 py-1 text-left text-sm outline-offset-[-4px]',
+            'document-tab group relative flex h-8 w-max max-w-60 shrink-0 select-none items-center gap-2 rounded-md border border-transparent px-3 py-1 text-left text-sm outline-offset-[-4px]',
             '[&:has(+button:is([data-active=true],:hover,[data-dragging=true]))>[data-slot=tab-separator]]:opacity-0',
             '[&:not(:has(+.document-tab))>[data-slot=tab-separator]]:hidden',
             active
