@@ -13,6 +13,7 @@ app.setPath('userData', temp)
 const sessionResolvers = []
 let saveMode = 'success'
 let copyCanceled = false
+const copyChoices = []
 let closeFailed = false
 let sessionFailed = false
 let sessionHeld = false
@@ -57,7 +58,11 @@ ipcMain.handle('test:save', (_, payload) => {
   files.set(payload.filePath, payload.data)
   return { mtimeMs: 1, size: payload.data.length }
 })
-ipcMain.handle('test:choose-copy', () => (copyCanceled ? null : 'copy.pdf'))
+ipcMain.handle('test:choose-copy', () => {
+  const choice = copyCanceled ? null : 'copy.pdf'
+  copyChoices.push(choice)
+  return choice
+})
 ipcMain.handle('test:finish-copy', (_, data) => {
   if (data) files.set('copy.pdf', data)
 })
@@ -125,10 +130,15 @@ const hasTab = (name) =>
   `document.querySelector('header .document-tab[aria-label="${name}"]') !== null`
 const activeTab = (name) =>
   `document.querySelector('header .document-tab[aria-label="${name}"]')?.getAttribute('data-active') === 'true'`
+const openDialogIncludes = (title) =>
+  `Array.from(document.querySelectorAll('[role="dialog"][data-state="open"]')).some(dialog => dialog.textContent.includes(${JSON.stringify(title)}))`
 const clickButton = (label) =>
-  evaluate(
-    `Array.from(document.querySelectorAll('[role="dialog"][data-state="open"] button')).find(button => button.textContent === '${label}')?.click()`
-  )
+  waitFor(`(() => {
+    const button = Array.from(document.querySelectorAll('[role="dialog"][data-state="open"] button:not(:disabled)')).find(button => button.textContent === ${JSON.stringify(label)});
+    if (!button) return false;
+    button.click();
+    return true;
+  })()`)
 const addImage = () =>
   evaluate(`(async () => {
   const canvas = document.createElement('canvas'); canvas.width = 80; canvas.height = 40;
@@ -326,31 +336,30 @@ app
 
     saveMode = 'conflict'
     await clickButton('Save and close')
-    await waitFor(
-      "document.body.textContent.includes('The original file is unavailable or changed')"
-    )
+    await waitFor(openDialogIncludes('The original file is unavailable or changed'))
     assert.equal(
       await evaluate('document.querySelectorAll("[role=dialog][data-state=open]").length'),
       1
     )
     await clickButton('Cancel')
-    await waitFor("document.body.textContent.includes('Save changes before closing?')")
+    await waitFor(openDialogIncludes('Save changes before closing?'))
     assert.equal(await evaluate(hasTab('available.pdf')), true)
     console.log('PASS: canceling a save conflict returns to the pending close request')
 
     await clickButton('Save and close')
-    await waitFor(
-      "document.body.textContent.includes('The original file is unavailable or changed')"
-    )
+    await waitFor(openDialogIncludes('The original file is unavailable or changed'))
     copyCanceled = true
     await clickButton('Save as copy')
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    await waitUntil(() => copyChoices.length === 1)
+    assert.deepEqual(copyChoices, [null])
     assert.equal(await evaluate(hasTab('available.pdf')), true)
     assert.equal(closed.length, closeCount)
     copyCanceled = false
     await clickButton('Save as copy')
+    await waitUntil(() => copyChoices.length === 2)
+    assert.deepEqual(copyChoices, [null, 'copy.pdf'])
     await waitFor(hasTab('copy.pdf'))
-    await waitFor("document.body.textContent.includes('Save changes before closing?')")
+    await waitFor(openDialogIncludes('Save changes before closing?'))
     saveMode = 'success'
     closeFailed = true
     await clickButton('Save and close')
