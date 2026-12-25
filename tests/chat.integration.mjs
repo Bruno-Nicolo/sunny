@@ -385,13 +385,15 @@ app
     assert.equal(generated.length, 0, 'opening chat does not call the model')
     assert.equal(
       await evaluate(`(() => {
-        const chat = document.querySelector('#ai-chat-panel').getBoundingClientRect();
+        const panel = document.querySelector('#ai-chat-panel');
+        const chat = panel.getBoundingClientRect();
         const tabs = document.querySelector('main > div header').getBoundingClientRect();
+        const chatHeader = panel.querySelector('.window-header').getBoundingClientRect();
         return chat.top === 0 && chat.bottom === innerHeight && chat.right === innerWidth &&
-          tabs.right === chat.left;
+          tabs.right === chat.left && tabs.bottom === chatHeader.bottom && tabs.height === 44;
       })()`),
       true,
-      'the chat fills the height beside the tabs and meets the window edge'
+      'the chat fills the height beside the tabs and its header aligns with the tab bar'
     )
     assert.equal(await evaluate(`document.querySelector('[aria-label="Close AI chat"]')`), null)
     assert.equal(

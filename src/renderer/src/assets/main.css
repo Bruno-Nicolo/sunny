@@ -52,6 +52,10 @@
   height: 100%;
 }
 
+.window-header {
+  height: 44px;
+}
+
 .titlebar-drag {
   -webkit-app-region: drag;
 }

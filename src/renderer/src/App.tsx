@@ -375,7 +375,10 @@ function App(): React.JSX.Element {
             />
           </header>
         ) : (
-          <div aria-hidden="true" className="titlebar-drag absolute inset-x-0 top-0 z-10 h-12" />
+          <div
+            aria-hidden="true"
+            className="window-header titlebar-drag absolute inset-x-0 top-0 z-10"
+          />
         )}
         <SignatureTool
           active={signatureActive}

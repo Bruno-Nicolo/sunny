@@ -658,12 +658,15 @@ export function ChatPanel({
     >
       <div
         className={cn(
-          'flex h-12 shrink-0 items-center gap-1 border-b pe-1',
+          'window-header flex shrink-0 items-center gap-1 border-b pe-1',
           onShowDocument ? 'ps-[92px]' : 'ps-3'
         )}
       >
         {onShowDocument && (
-          <div className="titlebar-drag absolute top-0 start-0 h-12 w-[92px]" aria-hidden="true" />
+          <div
+            className="window-header titlebar-drag absolute top-0 start-0 w-[92px]"
+            aria-hidden="true"
+          />
         )}
         {historyOpen ? (
           <div className="mr-auto flex min-w-0 items-center gap-2">
