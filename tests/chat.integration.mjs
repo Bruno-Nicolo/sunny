@@ -92,10 +92,13 @@ const dragChatFiles = (type, target = 'textarea') =>
   })()`)
 
 async function editConversationTitle(text, key) {
-  await click('Rename conversation')
   await waitFor(`(() => {
-    const input = document.querySelector('#ai-chat-panel input[aria-label="Conversation title"]');
-    if (!input) return false;
+    const panel = document.querySelector('#ai-chat-panel');
+    const input = panel?.querySelector('input[aria-label="Conversation title"]');
+    if (!input) {
+      panel?.querySelector('button[aria-label="Rename conversation"]:enabled')?.click();
+      return false;
+    }
     input.focus();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
