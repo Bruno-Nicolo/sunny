@@ -1,6 +1,5 @@
-import OpenAI from 'openai'
-import Anthropic from '@anthropic-ai/sdk'
-import { GoogleGenAI, ThinkingLevel } from '@google/genai'
+import type Anthropic from '@anthropic-ai/sdk'
+import type { ThinkingLevel } from '@google/genai'
 import {
   type AiModel,
   type AiProvider,
@@ -77,6 +76,7 @@ export class AiProviders {
     }
     if (provider === 'anthropic') {
       const result: AiModel[] = []
+      const { default: Anthropic } = await import('@anthropic-ai/sdk')
       for await (const model of new Anthropic({
         apiKey: key,
         maxRetries: 0,
@@ -103,6 +103,7 @@ export class AiProviders {
       return result
     }
     if (provider === 'google') {
+      const { GoogleGenAI } = await import('@google/genai')
       const models = await new GoogleGenAI({ apiKey: key }).models.list()
       const result: AiModel[] = []
       for await (const model of models) {
@@ -154,6 +155,7 @@ export class AiProviders {
             : []
         }))
     }
+    const { default: OpenAI } = await import('openai')
     const models = await new OpenAI({ apiKey: key, maxRetries: 0, timeout: 30_000 }).models.list()
     return models.data
       .filter(
@@ -189,6 +191,7 @@ export class AiProviders {
     }
     const output = { emitText, emitReasoning, onUpdate }
     if (provider === 'chatgpt' || provider === 'openai') {
+      const { default: OpenAI } = await import('openai')
       const client = new OpenAI({ apiKey: key, maxRetries: 0, timeout: 120_000 })
       const stream = await client.responses.create(
         {
@@ -218,6 +221,7 @@ export class AiProviders {
       )
       await openaiStream(stream, output)
     } else if (provider === 'anthropic') {
+      const { default: Anthropic } = await import('@anthropic-ai/sdk')
       const client = new Anthropic({ apiKey: key, maxRetries: 0, timeout: 120_000 })
       const thinking = this.anthropicThinking.get(model)
       const stream = client.messages.stream(
@@ -250,6 +254,7 @@ export class AiProviders {
       )
       await anthropicStream(stream, output)
     } else if (provider === 'google') {
+      const { GoogleGenAI } = await import('@google/genai')
       const stream = await new GoogleGenAI({ apiKey: key }).models.generateContentStream({
         model,
         config: {
@@ -274,6 +279,7 @@ export class AiProviders {
       })
       await googleStream(stream, output, signal)
     } else {
+      const { default: OpenAI } = await import('openai')
       const client = new OpenAI({
         apiKey: key,
         baseURL: 'https://openrouter.ai/api/v1',

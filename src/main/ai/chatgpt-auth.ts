@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { createHash, randomBytes } from 'node:crypto'
 import { shell } from 'electron'
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import type { createRemoteJWKSet, JWTVerifyResult } from 'jose'
 import { CredentialStore, type ChatgptSession } from './credentials'
 import type { ChatgptLoginState } from '../../shared/ai'
 
@@ -10,7 +10,18 @@ const issuer = 'https://auth.openai.com'
 const authorizeEndpoint = `${issuer}/api/accounts/authorize`
 const tokenEndpoint = `${issuer}/api/accounts/oauth/token`
 const scopes = 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct'
-const jwks = createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`))
+let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
+
+async function verifyIdentity(token: string, audience: string): Promise<JWTVerifyResult> {
+  const { createRemoteJWKSet, jwtVerify } = await import('jose')
+  jwks ??= createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`))
+  return jwtVerify(token, jwks, {
+    issuer,
+    audience,
+    requiredClaims: ['sub', 'exp', 'iat'],
+    clockTolerance: 5
+  })
+}
 
 type TokenResponse = {
   access_token: string
@@ -226,12 +237,7 @@ export class ChatgptAuth {
       )
       this.setState({ phase: 'verifying-identity' })
       const { payload } = await abortable(
-        jwtVerify(tokens.id_token, jwks, {
-          issuer,
-          audience: result.clientId,
-          requiredClaims: ['sub', 'exp', 'iat'],
-          clockTolerance: 5
-        }),
+        verifyIdentity(tokens.id_token, result.clientId),
         abort.signal
       )
       if (payload.nonce !== nonce) throw new Error('ChatGPT identity verification failed.')
@@ -300,12 +306,7 @@ export class ChatgptAuth {
         },
         AbortSignal.timeout(30_000)
       )
-      const { payload } = await jwtVerify(tokens.id_token, jwks, {
-        issuer,
-        audience: session.clientId,
-        requiredClaims: ['sub', 'exp', 'iat'],
-        clockTolerance: 5
-      })
+      const { payload } = await verifyIdentity(tokens.id_token, session.clientId)
       if (payload.sub !== session.subject)
         throw new Error('The refreshed ChatGPT account does not match.')
       await this.credentials.update((value) => {

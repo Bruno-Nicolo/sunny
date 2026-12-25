@@ -54,6 +54,8 @@ export function useDocumentSession({
     const restore = async (): Promise<void> => {
       try {
         const session = await window.lepis.loadSession()
+        // Load PDF.js while the main process snapshots the restored files.
+        if (session.tabs.length) void import('../pdf/createPdfViewer').catch(() => {})
         const results = await Promise.allSettled(
           session.tabs.map(async (saved) =>
             createTab(await window.lepis.readPdf(saved.path), saved)

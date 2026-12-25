@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
+  main: { build: { externalizeDeps: false } },
   preload: {},
   renderer: {
     build: { minify: 'esbuild' },

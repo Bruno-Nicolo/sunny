@@ -24,7 +24,7 @@ try {
   }
   execFileSync('iconutil', ['-c', 'icns', iconset, '-o', join(root, 'build/icon.icns')])
   copyFileSync(join(iconset, 'icon_512x512@2x.png'), join(root, 'build/icon.png'))
-  copyFileSync(join(root, 'build/icon.png'), join(root, 'resources/icon.png'))
+  copyFileSync(join(iconset, 'icon_256x256.png'), join(root, 'resources/icon.png'))
   execFileSync(
     'sips',
     [

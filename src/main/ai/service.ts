@@ -34,7 +34,13 @@ import {
 import { validateAttachments } from '../../shared/chat-attachments'
 
 export class AiService {
-  readonly store: ChatStore
+  private readonly aiDirectory: string
+  private chatStore?: ChatStore
+
+  get store(): ChatStore {
+    return (this.chatStore ??= new ChatStore(this.aiDirectory))
+  }
+
   readonly credentials: CredentialStore
   readonly auth: ChatgptAuth
   readonly providers: AiProviders
@@ -45,9 +51,8 @@ export class AiService {
   private currentVersions = new Map<string, string>()
 
   constructor(directory: string) {
-    const aiDirectory = join(directory, 'ai')
-    this.store = new ChatStore(aiDirectory)
-    this.credentials = new CredentialStore(aiDirectory)
+    this.aiDirectory = join(directory, 'ai')
+    this.credentials = new CredentialStore(this.aiDirectory)
     this.auth = new ChatgptAuth(this.credentials)
     this.providers = new AiProviders(this.credentials, this.auth)
   }
