@@ -61,6 +61,7 @@ const api: LepisApi = {
   onOpenRequested: (callback: (path: string) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, path: string): void => callback(path)
     ipcRenderer.on('file:open-requested', listener)
+    ipcRenderer.send('file:open-listener-ready')
     return () => {
       ipcRenderer.removeListener('file:open-requested', listener)
     }

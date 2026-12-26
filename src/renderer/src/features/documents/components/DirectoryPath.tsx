@@ -1,22 +1,24 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { isWindows } from '@/lib/platform'
 
 /** Removes middle folders to fit, preferring the last two complete folder names. */
 function shortenDirectoryPath(path: string, fits: (value: string) => boolean): string {
   if (fits(path)) return path
-  const parts = path.split('/').filter(Boolean)
-  const root = path.startsWith('/') ? '/' : ''
+  const separator = isWindows ? '\\' : '/'
+  const parts = path.split(separator).filter(Boolean)
+  const root = path.match(/^[\\/]+/)?.[0] ?? ''
   for (const tail of [2, 1]) {
-    const suffix = parts.slice(-tail).join('/')
+    const suffix = parts.slice(-tail).join(separator)
     for (let head = parts.length - tail - 1; head >= 1; head--) {
-      const candidate = `${root}${parts.slice(0, head).join('/')}/…/${suffix}`
+      const candidate = `${root}${parts.slice(0, head).join(separator)}${separator}…${separator}${suffix}`
       if (fits(candidate)) return candidate
     }
     if (parts.length > tail) {
-      const candidate = `…/${suffix}`
+      const candidate = `…${separator}${suffix}`
       if (fits(candidate)) return candidate
     }
   }
-  return parts.length > 1 ? `…/${parts.at(-1)}` : path
+  return parts.length > 1 ? `…${separator}${parts.at(-1)}` : path
 }
 
 export function DirectoryPath({ path }: { path: string }): React.JSX.Element {

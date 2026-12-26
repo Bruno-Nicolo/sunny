@@ -53,7 +53,7 @@ export function createDraftAutosave(): DraftAutosave {
             await task
           } catch {
             if (!failures.has(tab.id))
-              onError('Recovery copies could not be saved. Save your changes with ⌘S.')
+              onError('Recovery copies could not be saved. Use File → Save to keep your changes.')
             failures.add(tab.id)
           } finally {
             pending.delete(tab.id)

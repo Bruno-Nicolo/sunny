@@ -5,7 +5,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include the Sunny version, macOS version and chip (Apple silicon or Intel).
+      description: Include the Sunny version, operating system and version, and processor architecture.
     validations:
       required: true
   - type: textarea

@@ -1,5 +1,6 @@
-import { app, BrowserWindow, protocol } from 'electron'
-import { join } from 'node:path'
+import { app, BrowserWindow, ipcMain, protocol, type WebContents } from 'electron'
+import { extname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { registerIpc } from './ipc'
 import { createPdfResponse, releaseAllPdfSources } from './pdf-sources'
@@ -21,6 +22,27 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 const pendingFiles: string[] = []
+let openListener: WebContents | undefined
+
+function queueOpenFiles(paths: string[]): void {
+  pendingFiles.push(...paths)
+  if (openListener && openListener === getMainWindow()?.webContents) {
+    for (const path of pendingFiles.splice(0)) sendToRenderer('file:open-requested', path)
+  }
+}
+
+function openCommandLineFiles(argv: string[], cwd: string): void {
+  const paths = argv.slice(process.defaultApp ? 2 : 1).flatMap((arg) => {
+    if (arg.startsWith('-')) return []
+    try {
+      const path = arg.startsWith('file://') ? fileURLToPath(arg) : resolve(cwd, arg)
+      return extname(path).toLowerCase() === '.pdf' ? [path] : []
+    } catch {
+      return []
+    }
+  })
+  queueOpenFiles(paths)
+}
 
 app.setName('Sunny')
 if (!app.isPackaged) {
@@ -30,17 +52,27 @@ if (!app.isPackaged) {
 const hasLock = app.requestSingleInstanceLock()
 if (!hasLock) app.quit()
 
-app.on('second-instance', (_event, argv) => {
-  const pdfPath = argv.find((arg) => arg.toLowerCase().endsWith('.pdf'))
-  if (pdfPath) sendToRenderer('file:open-requested', pdfPath)
-  getMainWindow()?.show()
-  getMainWindow()?.focus()
+if (hasLock) openCommandLineFiles(process.argv, process.cwd())
+
+app.on('second-instance', (_event, argv, cwd) => {
+  openCommandLineFiles(argv, cwd)
+  const window = getMainWindow()
+  if (window?.isMinimized()) window.restore()
+  window?.show()
+  window?.focus()
 })
 
 app.on('open-file', (event, filePath) => {
   event.preventDefault()
-  if (getMainWindow()) sendToRenderer('file:open-requested', filePath)
-  else pendingFiles.push(filePath)
+  queueOpenFiles([filePath])
+  if (app.isReady() && !getMainWindow()) createWindow()
+})
+
+ipcMain.on('file:open-listener-ready', (event) => {
+  if (event.sender !== getMainWindow()?.webContents || event.senderFrame !== event.sender.mainFrame)
+    return
+  openListener = event.sender
+  queueOpenFiles([])
 })
 
 app.whenReady().then(() => {
@@ -50,10 +82,7 @@ app.whenReady().then(() => {
   protocol.handle('lepis-pdf', createPdfResponse)
   registerIpc()
   createMenu()
-  const window = createWindow()
-  window.webContents.once('did-finish-load', () => {
-    for (const filePath of pendingFiles.splice(0)) sendToRenderer('file:open-requested', filePath)
-  })
+  if (!getMainWindow()) createWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -61,6 +90,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  openListener = undefined
   void releaseAllPdfSources()
   if (process.platform !== 'darwin') app.quit()
 })

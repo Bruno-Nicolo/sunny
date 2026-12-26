@@ -3,7 +3,7 @@
 ## Organizing pages
 
 Open PDF navigation to browse thumbnails or the document outline. Choose **Select pages** to
-select individual pages, Shift-click an interval, or use Command-A to select all pages.
+select individual pages, Shift-click an interval, or press Ctrl+A (⌘A on macOS) to select all pages.
 Move selected pages together by dragging a selected thumbnail. During dragging, remaining
 pages compact around one empty cell that marks the insertion position. The drag preview shows
 at most four cards and the total number of selected pages.
@@ -45,6 +45,8 @@ Saving, closing without saving, or reloading and discarding removes the correspo
 copy. Pending snapshots are drained before deletion so they cannot recreate a discarded copy.
 
 ## Keyboard shortcuts
+
+Use Ctrl in place of ⌘ on Linux and Windows.
 
 | Shortcut                  | Action                                                                     |
 | ------------------------- | -------------------------------------------------------------------------- |

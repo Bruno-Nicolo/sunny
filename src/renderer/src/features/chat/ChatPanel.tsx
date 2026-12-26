@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { isMac, primaryShortcut } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import {
   Dialog,
@@ -659,10 +660,10 @@ export function ChatPanel({
       <div
         className={cn(
           'window-header flex shrink-0 items-center gap-1 border-b pe-1',
-          onShowDocument ? 'ps-[92px]' : 'ps-3'
+          isMac && onShowDocument ? 'ps-[92px]' : 'ps-3'
         )}
       >
-        {onShowDocument && (
+        {isMac && onShowDocument && (
           <div
             className="window-header titlebar-drag absolute top-0 start-0 w-[92px]"
             aria-hidden="true"
@@ -732,7 +733,7 @@ export function ChatPanel({
               <Plus />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>New chat (⌘⇧O)</TooltipContent>
+          <TooltipContent>New chat ({primaryShortcut('O', true)})</TooltipContent>
         </Tooltip>
         <Dialog open={settingsOpen && visible} onOpenChange={setSettingsOpen}>
           <Tooltip>
