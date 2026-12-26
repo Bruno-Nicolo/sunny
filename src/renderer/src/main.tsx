@@ -1,3 +1,4 @@
+import './features/session/startup'
 import './assets/main.css'
 
 import { StrictMode } from 'react'

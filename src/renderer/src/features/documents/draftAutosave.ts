@@ -28,7 +28,15 @@ export function createDraftAutosave(): DraftAutosave {
       try {
         for (const tab of getTabs()) {
           const viewer = getViewer(tab.id)
-          if (!tab.dirty || !tab.view.pages || tab.error || paused.has(tab.id) || !viewer) continue
+          if (
+            !tab.source ||
+            !tab.dirty ||
+            !tab.view.pages ||
+            tab.error ||
+            paused.has(tab.id) ||
+            !viewer
+          )
+            continue
           const task = (async () => {
             const snapshot = await viewer.snapshotDocument(hashes.get(tab.id))
             if (!snapshot) return

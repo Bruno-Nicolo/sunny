@@ -31,6 +31,7 @@ const files = new Map(
 )
 const mtimes = new Map()
 const reads = new Map()
+let missingAvailable = false
 const rendererErrors = []
 const deferredResize = 'ResizeObserver loop completed with undelivered notifications.'
 const document = (name) => ({
@@ -45,7 +46,7 @@ const document = (name) => ({
 ipcMain.handle('test:session', () => new Promise((resolve) => sessionResolvers.push(resolve)))
 ipcMain.handle('test:read', (_, name) => {
   reads.set(name, (reads.get(name) ?? 0) + 1)
-  if (name === 'missing.pdf') throw new Error('Missing document')
+  if (name === 'missing.pdf' && !missingAvailable) throw new Error('Missing document')
   return document(name)
 })
 ipcMain.handle('test:stat', (_, name) => ({
@@ -190,8 +191,25 @@ app
     assert.equal(await evaluate(activeTab('startup.pdf')), true)
     assert.equal(
       await evaluate('document.querySelectorAll("header .document-tab[aria-label]").length'),
-      2
+      3
     )
+    assert.deepEqual([...reads], [['startup.pdf', 1]])
+    await evaluate(`document.querySelector('.document-tab[aria-label="missing.pdf"]').click()`)
+    await waitFor(
+      `document.querySelector('[role="alert"]')?.textContent.includes('Missing document')`
+    )
+    assert.equal(reads.get('missing.pdf'), 1)
+    missingAvailable = true
+    await evaluate(
+      `Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Retry').click()`
+    )
+    await waitFor(`document.querySelector('.visible .page canvas') !== null`)
+    assert.equal(reads.get('missing.pdf'), 2)
+    await evaluate("window.testCommands.run('close-tab')")
+    await waitFor(`!(${hasTab('missing.pdf')})`)
+    missingAvailable = false
+    assert.equal(reads.has('restored.pdf'), false)
+    console.log('PASS: deferred files are read on selection and a missing file can be retried')
     const insets = await evaluate(`(() => {
       const bar = document.querySelector('header .window-header');
       const header = bar.getBoundingClientRect();

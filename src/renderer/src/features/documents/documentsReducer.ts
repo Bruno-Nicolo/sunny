@@ -1,5 +1,5 @@
 import type { OpenedPdf, PdfFileStats, SessionTab } from '../../../../shared/contracts'
-import type { Tab } from './types'
+import type { Tab, TabFile } from './types'
 
 export type DocumentsState = {
   tabs: Tab[]
@@ -14,6 +14,7 @@ export type TabChanges = Partial<
 export type DocumentsAction =
   | { type: 'open'; tabs: Tab[] }
   | { type: 'recover'; tabs: Tab[] }
+  | { type: 'loaded'; id: string; pdf: OpenedPdf }
   | { type: 'select'; id: string }
   | { type: 'reorder'; id: string; index: number }
   | { type: 'update'; id: string; changes: TabChanges }
@@ -24,7 +25,7 @@ export type DocumentsAction =
 
 export const initialDocumentsState: DocumentsState = { tabs: [], activeId: null, ready: false }
 
-export function createTab(pdf: OpenedPdf, restored?: SessionTab): Tab {
+export function createTab(pdf: TabFile, restored?: SessionTab): Tab {
   return {
     ...pdf,
     id: crypto.randomUUID(),
@@ -67,10 +68,19 @@ export function documentsReducer(state: DocumentsState, action: DocumentsAction)
       for (const tab of action.tabs) {
         const existing = tabs.find((candidate) => candidate.path === tab.path)
         if (!existing) tabs.push(tab)
+        else if (!existing.source && tab.source)
+          tabs[tabs.indexOf(existing)] = { ...tab, id: existing.id, view: existing.view }
         activeId = existing?.id ?? tab.id
       }
       return { ...state, tabs, activeId }
     }
+    case 'loaded':
+      return {
+        ...state,
+        tabs: state.tabs.map((tab) =>
+          tab.id === action.id && !tab.source ? { ...tab, ...action.pdf, error: null } : tab
+        )
+      }
     case 'select':
       return state.tabs.some((tab) => tab.id === action.id)
         ? { ...state, activeId: action.id }

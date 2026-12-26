@@ -1,3 +1,4 @@
+import { takeStartupWorker } from '../session/startup'
 import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.mjs?worker&url'
 import type { PdfSource } from '../../../../shared/contracts'
 import {
@@ -5,6 +6,7 @@ import {
   GlobalWorkerOptions,
   PasswordResponses,
   PermissionFlag,
+  PDFWorker,
   getDocument,
   type PDFDocumentProxy,
   type PDFPageProxy
@@ -328,8 +330,11 @@ export function createPdfViewer({
             void loadingTask.destroy().catch(() => {})
           })
         }
+  const port = takeStartupWorker()
+  const worker = port ? PDFWorker.create({ port }) : undefined
   const loadingTask = getDocument({
     ...input,
+    worker,
     disableAutoFetch: true,
     disableStream: true,
     rangeChunkSize: 16 * 1024
@@ -528,7 +533,12 @@ export function createPdfViewer({
       viewer.setDocument(null)
       linkService.setDocument(null)
       document = null
-      await loadingTask.destroy()
+      try {
+        await loadingTask.destroy()
+      } finally {
+        worker?.destroy()
+        port?.terminate()
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { startupSession } from './startup'
+import { useEffect, useLayoutEffect } from 'react'
 import type { HighlightStyle } from '../../../../shared/highlight'
 import type { SessionState } from '../../../../shared/contracts'
 import { createTab, type DocumentsState } from '@/features/documents/documentsReducer'
@@ -49,22 +50,25 @@ export function useDocumentSession({
   restorePreferences,
   showMessage
 }: Options): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     let cancelled = false
     const restore = async (): Promise<void> => {
       try {
-        const session = await window.lepis.loadSession()
-        // Load PDF.js while the main process snapshots the restored files.
-        if (session.tabs.length) void import('../pdf/createPdfViewer').catch(() => {})
-        const results = await Promise.allSettled(
-          session.tabs.map(async (saved) =>
-            createTab(await window.lepis.readPdf(saved.path), saved)
-          )
-        )
-        const restored = results.flatMap((result) =>
-          result.status === 'fulfilled' ? [result.value] : []
-        )
+        const session = await startupSession
         if (cancelled) return
+        const restored = session.tabs.map((saved) => {
+          const { path } = saved
+          const separator = path.lastIndexOf('/')
+          return createTab(
+            {
+              path,
+              name: path.slice(separator + 1),
+              directoryPath: separator < 0 ? '' : path.slice(0, separator || 1),
+              source: null
+            },
+            saved
+          )
+        })
         restorePreferences(session)
         restoreSession(restored, session.activePath)
       } catch (error) {

@@ -132,6 +132,45 @@ export function useDocuments(
     stateRef.current = state
   }, [state])
 
+  const activeTab = state.tabs.find((tab) => tab.id === state.activeId) ?? null
+  const opening = useRef(new Set<string>())
+  const loadTab = useCallback(async ({ id, path }: Tab): Promise<void> => {
+    const pending = opening.current
+    if (pending.has(id)) return
+    pending.add(id)
+    try {
+      const pdf = await window.lepis.readPdf(path)
+      const { tabs, ready } = stateRef.current
+      if (!ready || tabs.find((tab) => tab.id === id)?.source === null) {
+        dispatch({ type: 'loaded', id, pdf })
+        return
+      }
+      // A close or draft recovery can finish before the snapshot does.
+      const { source } = pdf
+      if (
+        source.kind === 'file' &&
+        !tabs.some((tab) => tab.source?.kind === 'file' && tab.source.url === source.url)
+      )
+        await window.lepis.releasePdfSource(source)
+    } catch (error) {
+      const { tabs, ready } = stateRef.current
+      if (!ready || tabs.find((tab) => tab.id === id)?.source === null)
+        dispatch({
+          type: 'update',
+          id,
+          changes: {
+            error: error instanceof Error ? error.message : 'The PDF could not be opened.'
+          }
+        })
+    } finally {
+      pending.delete(id)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (activeTab && !activeTab.source && !activeTab.error) void loadTab(activeTab)
+  }, [activeTab, loadTab])
+
   const selectTab = useCallback((id: string): void => dispatch({ type: 'select', id }), [])
   const reorderTab = useCallback((id: string, index: number): void => {
     dispatch({ type: 'reorder', id, index })
@@ -139,9 +178,15 @@ export function useDocuments(
   const updateTab = useCallback((id: string, changes: TabChanges): void => {
     dispatch({ type: 'update', id, changes })
   }, [])
-  const restoreSession = useCallback((tabs: Tab[], activePath: string | null): void => {
-    dispatch({ type: 'restore', tabs, activePath })
-  }, [])
+  const restoreSession = useCallback(
+    (tabs: Tab[], activePath: string | null): void => {
+      dispatch({ type: 'restore', tabs, activePath })
+      // Snapshot the active file in parallel with the first render of the tab strip.
+      const initial = tabs.find((tab) => tab.path === activePath) ?? tabs[0]
+      if (initial && !stateRef.current.activeId) void loadTab(initial)
+    },
+    [loadTab]
+  )
   const registerViewer = useCallback((id: string, viewer: PdfDocumentHandle | null): void => {
     if (viewer) viewers.current.set(id, viewer)
     else viewers.current.delete(id)
@@ -175,22 +220,22 @@ export function useDocuments(
       if (!(await confirmActivePageChanges())) return
       // Keep successful documents when one of the requested paths is unavailable.
       const results = await Promise.allSettled(
-        paths.map((path) => {
+        paths.map(async (path) => {
           const existing = stateRef.current.tabs.find((tab) => tab.path === path)
-          return existing ? Promise.resolve(existing) : window.lepis.readPdf(path)
+          return existing ?? createTab(await window.lepis.readPdf(path))
         })
       )
-      const pdfs: OpenedPdf[] = []
+      const opened: Tab[] = []
       for (const result of results) {
-        if (result.status === 'fulfilled') pdfs.push(result.value)
+        if (result.status === 'fulfilled') opened.push(result.value)
         else
           showMessage(
             result.reason instanceof Error ? result.reason.message : 'The PDF could not be opened.'
           )
       }
-      addOpenedPdfs(pdfs)
+      dispatch({ type: 'open', tabs: opened })
     },
-    [addOpenedPdfs, confirmActivePageChanges, showMessage]
+    [confirmActivePageChanges, showMessage]
   )
 
   const saveTab = useCallback(
@@ -199,7 +244,7 @@ export function useDocuments(
       if (!tab) return false
       if (!tab.dirty && !pages) return true
       const viewer = viewers.current.get(id)
-      if (!viewer) {
+      if (!viewer || !tab.source) {
         showMessage('The PDF is not ready for saving.')
         return false
       }
@@ -468,11 +513,16 @@ export function useDocuments(
       checking = true
       try {
         for (const tab of stateRef.current.tabs) {
+          if (!tab.source) continue
           try {
             const stats = await window.lepis.statPdf(tab.path)
             if (cancelled) return
             const current = stateRef.current.tabs.find((candidate) => candidate.id === tab.id)
-            if (!current || current.source !== tab.source || current.mtimeMs !== tab.mtimeMs)
+            if (
+              !current?.source ||
+              current.source !== tab.source ||
+              current.mtimeMs !== tab.mtimeMs
+            )
               continue
             if (Math.abs(stats.mtimeMs - current.mtimeMs) <= 1) {
               if (current.unavailable) updateTab(tab.id, { unavailable: false })
@@ -485,7 +535,7 @@ export function useDocuments(
               const latest = stateRef.current.tabs.find((candidate) => candidate.id === tab.id)
               if (
                 cancelled ||
-                !latest ||
+                !latest?.source ||
                 latest.source !== tab.source ||
                 latest.mtimeMs !== tab.mtimeMs
               )
@@ -513,7 +563,7 @@ export function useDocuments(
     recoveryDrafts,
     recoverDrafts,
     discardDrafts,
-    activeTab: state.tabs.find((tab) => tab.id === state.activeId) ?? null,
+    activeTab,
     dirtyTabs: state.tabs.filter((tab) => tab.dirty),
     closeRequest,
     conflictId,
