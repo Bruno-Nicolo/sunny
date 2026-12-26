@@ -43,10 +43,15 @@ jobs:
       - run: pnpm run build:${{ matrix.package }} ${{ matrix.args }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_FOR_PULL_REQUEST: ${{ runner.os == 'macOS' && 'true' || 'false' }}
       - if: runner.os == 'macOS'
         run: codesign --verify --deep --strict dist/mac/Sunny.app dist/mac-arm64/Sunny.app
       - if: runner.os == 'Linux'
-        run: xvfb-run -a node tests/open-files.integration.mjs
+        run: |
+          sandbox="$(node -p "require('node:path').join(require('node:path').dirname(require('electron')), 'chrome-sandbox')")"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          xvfb-run -a node tests/open-files.integration.mjs
       - if: runner.os != 'Linux'
         run: node tests/open-files.integration.mjs
       - run: pnpm exec electron tests/documents.integration.mjs

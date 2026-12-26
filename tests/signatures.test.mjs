@@ -16,7 +16,10 @@ test('concurrent signature mutations preserve each entry and restrict file acces
   assert.deepEqual([first.name, second.name], ['signature 1', 'signature 2'])
   await Promise.all([store.rename(first.id, 'New name'), store.remove(second.id)])
   assert.deepEqual(await store.list(), [{ ...first, name: 'New name' }])
-  assert.equal((await stat(join(directory, 'signatures.json'))).mode & 0o777, 0o600)
+  // Node only supports changing the write bit on Windows, where ACLs control access.
+  if (process.platform !== 'win32') {
+    assert.equal((await stat(join(directory, 'signatures.json'))).mode & 0o777, 0o600)
+  }
 })
 
 test('invalid library writes fail without replacing saved signatures or poisoning later writes', async (t) => {
