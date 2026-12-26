@@ -69,7 +69,7 @@ export function usePdfViewer(props: PdfDocumentViewProps): PdfViewerState {
     propsRef.current = props
   }, [props])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current
     const viewerElement = viewerElementRef.current
     if (!activated || !container || !viewerElement) return

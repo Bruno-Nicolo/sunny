@@ -58,8 +58,16 @@ const bytes = Buffer.from(
 const paths = ['first.pdf', 'second.pdf'].map((name) => path.join(temp, name))
 for (const filePath of paths) await fs.writeFile(filePath, bytes)
 ipcMain.handle('pdf:release-source', (_event, source) => releasePdfSource(source))
-ipcMain.handle('pdf:read', (_, filePath) => readPdf(filePath))
-ipcMain.handle('pdf:stat', (_, filePath) => statPdf(filePath))
+const reads = []
+const stats = []
+ipcMain.handle('pdf:read', (_, filePath) => {
+  reads.push(filePath)
+  return readPdf(filePath)
+})
+ipcMain.handle('pdf:stat', (_, filePath) => {
+  stats.push(filePath)
+  return statPdf(filePath)
+})
 ipcMain.handle('pdf:close', () => {})
 ipcMain.handle('draft:load', () => [])
 ipcMain.handle('draft:save', () => {})
@@ -132,7 +140,24 @@ async function run() {
     win.webContents.on('console-message', (details) => {
       if (details.level === 'error') rendererErrors.push(details.message)
     })
+    await win.loadURL('about:blank')
     win.webContents.debugger.attach('1.3')
+    await win.webContents.debugger.sendCommand('Page.enable')
+    await win.webContents.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', {
+      source: `
+        window.pdfWorkers = 0
+        window.Worker = class extends Worker {
+          constructor(...args) {
+            super(...args)
+            window.pdfWorkers++
+          }
+          terminate() {
+            window.pdfWorkers--
+            super.terminate()
+          }
+        }
+      `
+    })
     await win.loadURL(server.resolvedUrls.local[0])
     await enableTestFocus(win)
     await waitFor(
@@ -143,6 +168,11 @@ async function run() {
       0,
       'Session restore must not initialize an unopened inactive viewer'
     )
+    await evaluate("window.dispatchEvent(new Event('focus'))")
+    await waitFor('new Promise(resolve => requestAnimationFrame(() => resolve(true)))')
+    assert.deepEqual(reads, [paths[1]])
+    assert.ok(!stats.includes(paths[0]))
+    assert.equal(await evaluate('window.pdfWorkers'), 1)
     const baseline = await heap()
     for (let i = 0; i < 40; i++) {
       win.webContents.send('menu:next-tab')
@@ -158,12 +188,16 @@ async function run() {
         )
       }
     }
+    assert.deepEqual(reads, [paths[1], paths[0]])
+    assert.equal(await evaluate('window.pdfWorkers'), 2)
     for (let i = 0; i < 3; i++) {
       const closedName = await evaluate(
         "Array.from(document.querySelectorAll('header .document-tab')).find(button=>button.dataset.active === 'true').getAttribute('aria-label')"
       )
       win.webContents.send('menu:close-tab')
-      await waitFor("document.querySelectorAll('header .document-tab').length === 1")
+      await waitFor(
+        "document.querySelectorAll('header .document-tab').length === 1 && window.pdfWorkers === 1"
+      )
       win.webContents.send(
         'file:open-requested',
         paths.find((filePath) => path.basename(filePath) === closedName)

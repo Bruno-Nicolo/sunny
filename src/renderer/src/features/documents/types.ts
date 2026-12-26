@@ -1,7 +1,10 @@
 import type { OpenedPdf } from '../../../../shared/contracts'
 import type { ViewerSnapshot } from '@/features/pdf/types'
 
-export type Tab = OpenedPdf & {
+export type TabFile =
+  OpenedPdf | (Pick<OpenedPdf, 'path' | 'name' | 'directoryPath'> & { source: null })
+
+export type Tab = TabFile & {
   id: string
   pageDraft: boolean
   dirty: boolean

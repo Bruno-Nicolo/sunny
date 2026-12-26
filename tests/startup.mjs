@@ -48,6 +48,9 @@ if (process.versions.electron) {
       [0, textPdf],
       [1, textPdf],
       [8, textPdf],
+      [20, textPdf],
+      [50, textPdf],
+      [100, textPdf],
       [1, large],
       [8, large]
     ]) {

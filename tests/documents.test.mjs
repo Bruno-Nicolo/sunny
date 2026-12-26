@@ -213,3 +213,25 @@ test('saving page changes replaces source and reading position together and clea
   assert.equal(saved.dirty, false)
   assert.equal(saved.pageDraft, false)
 })
+
+test('deferred loads preserve the saved view and cannot undo a close or recovery', () => {
+  const saved = { path: 'saved.pdf', page: 7, scale: '1.5', scrollTop: 420 }
+  const deferred = createTab(
+    { path: saved.path, name: saved.path, directoryPath: '', source: null },
+    saved
+  )
+  const other = tab('other.pdf')
+  const state = { tabs: [deferred, other], activeId: other.id, ready: true }
+  const loaded = { type: 'loaded', id: deferred.id, pdf: pdf(saved.path) }
+  const result = reduce(state, loaded)
+  assert.equal(result.activeId, other.id)
+  assert.equal(result.tabs[0].source, loaded.pdf.source)
+  assert.equal(result.tabs[0].view.page, 7)
+  assert.equal(result.tabs[0].view.scale, '1.5')
+  assert.equal(result.tabs[0].view.scrollTop, 420)
+  const closed = reduce(state, { type: 'close', id: deferred.id })
+  assert.deepEqual(reduce(closed, loaded), closed)
+  const draft = { ...tab(saved.path), dirty: true }
+  const recovered = reduce(state, { type: 'recover', tabs: [draft] })
+  assert.deepEqual(reduce(recovered, loaded), recovered)
+})
