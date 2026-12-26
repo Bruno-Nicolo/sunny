@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
+import { isMac } from '@/lib/platform'
 import {
   matchesKeyBinding,
   shortcuts,
@@ -41,7 +42,6 @@ export function useAppShortcuts(handlers: ShortcutHandlers, enabled: boolean): v
     }
 
     const cleanups = shortcuts.map(({ id }) => window.lepis.onCommand(id, () => dispatch(id)))
-    const isMac = navigator.platform.startsWith('Mac')
     const selectionShortcut = shortcuts.find((shortcut) => shortcut.id === 'deactivate-tool')!
     // Deactivate tools even when editors or popovers consume Escape; let them handle it too.
     const onToolEscape = (event: KeyboardEvent): void => {

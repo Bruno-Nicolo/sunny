@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream, rmSync } from 'node:fs'
+import { constants, createReadStream, rmSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { open, mkdtemp, rm, stat, chmod } from 'node:fs/promises'
+import { open, mkdtemp, rm, stat, chmod, copyFile } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import type { PdfFileStats, PdfSource } from '../shared/contracts'
 
@@ -46,12 +46,16 @@ export async function createPdfSource(path: string, stats: PdfFileStats): Promis
       id + '.pdf'
     )
     try {
-      // macOS cp uses APFS cloning; Node's copyFile materializes even sparse files here.
-      await cloneFile('/bin/cp', ['-c', '--', resolve(path), snapshot])
+      if (process.platform === 'darwin') {
+        // macOS cp uses APFS cloning; Node's copyFile materializes even sparse files here.
+        await cloneFile('/bin/cp', ['-c', '--', resolve(path), snapshot])
+      } else {
+        await copyFile(path, snapshot, constants.COPYFILE_FICLONE)
+      }
       const current = await stat(path)
       if (Math.abs(current.mtimeMs - stats.mtimeMs) > 1 || current.size !== stats.size)
         throw new Error('FILE_CHANGED_EXTERNALLY')
-      await chmod(snapshot, 0o400)
+      await chmod(snapshot, process.platform === 'win32' ? 0o600 : 0o400)
       if (currentGeneration !== generation) throw new Error('The PDF source was closed.')
       sources.set(url, {
         path: snapshot,

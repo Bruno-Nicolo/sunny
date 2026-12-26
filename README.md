@@ -2,27 +2,30 @@
 
 # Sunny
 
-Sunny is a local-first PDF viewer and annotation editor for macOS. Open PDFs in tabs,
+Sunny is a local-first PDF viewer and annotation editor for macOS, Linux and Windows. Open PDFs in tabs,
 highlight text, add notes, images and visible signatures, and reorder or export pages.
 
 ## Download
 
-Sunny requires macOS 13 or later.
+Open the [latest GitHub release](https://github.com/Bruno-Nicolo/sunny/releases/latest)
+and choose the file for your system. Linux and Windows downloads start with the next release.
 
-1. Open the [latest GitHub release](https://github.com/Bruno-Nicolo/sunny/releases/latest).
-2. Download the `arm64.dmg` for Apple silicon or the `x64.dmg` for an Intel Mac.
-3. Open the disk image and drag **Sunny** into **Applications**.
-
-The first release uses an ad hoc signature and has no Apple notarization. If macOS blocks
-it, verify that you downloaded it from the release above and follow
-[Apple’s instructions for opening the app](https://support.apple.com/en-us/102445).
+- **macOS 13 or later** — Use `arm64.dmg` for Apple silicon or `x64.dmg` for Intel.
+  Open the disk image and drag **Sunny** into **Applications**. If macOS blocks the
+  ad hoc signed build, see [Apple’s instructions](https://support.apple.com/en-us/102445).
+- **Linux x86-64** — Download the `.AppImage`, make it executable
+  (`chmod +x Sunny-*-x86_64.AppImage`), then run it. If FUSE is unavailable, run the file
+  with `--appimage-extract-and-run`. The launcher uses Chromium's sandbox when the system
+  allows unprivileged user namespaces. [AppImage troubleshooting](https://docs.appimage.org/user-guide/troubleshooting/fuse.html)
+- **Windows x64** — Run the `x64-setup.exe` installer. The installer is unsigned and
+  Windows SmartScreen may show a prompt.
 
 ## Using Sunny
 
-Open a PDF with **⌘O** and save edits with **⌘S**. See the
+Open a PDF with **Ctrl+O** and save edits with **Ctrl+S** (**⌘O** and **⌘S** on macOS). See the
 [user guide](docs/using-sunny.md) for page organization, recovery and keyboard shortcuts.
 
-PDF viewing and editing run on your Mac. If you send an optional AI chat request, the
+PDF viewing and editing run on your computer. If you send an optional AI chat request, the
 provider you select receives the prompt and relevant excerpts, attachments and conversation
 context. Region attachments can include unsaved annotations. You can turn off requests in
 **AI settings → Allow AI requests**.

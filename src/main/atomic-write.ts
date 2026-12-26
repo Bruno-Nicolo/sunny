@@ -10,9 +10,9 @@ export async function writeFileAtomically(
 ): Promise<void> {
   const tempPath = join(dirname(filePath), `.${basename(filePath)}.${randomUUID()}.tmp`)
   try {
-    await fs.writeFile(tempPath, data, { mode })
-    const handle = await fs.open(tempPath, 'r')
+    const handle = await fs.open(tempPath, 'wx', mode)
     try {
+      await handle.writeFile(data)
       await handle.sync()
     } finally {
       await handle.close()

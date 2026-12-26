@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { homedir } from 'os'
 import { promises as fs } from 'fs'
-import { basename, dirname, join } from 'path'
+import { basename, dirname, isAbsolute, join, relative, sep } from 'path'
 import type { OpenedPdf, PdfFileStats, SavePdfRequest } from '../shared/contracts'
 import { createPdfSource } from './pdf-sources'
 import { writeFileAtomically } from './atomic-write'
@@ -9,12 +9,11 @@ import { writeFileAtomically } from './atomic-write'
 /** Returns the containing directory, abbreviating only the current user's home. */
 export function displayDirectoryPath(filePath: string): string {
   const directory = dirname(filePath)
-  const home = homedir()
-  return directory === home
-    ? '~'
-    : directory.startsWith(`${home}/`)
-      ? `~${directory.slice(home.length)}`
-      : directory
+  if (!isAbsolute(directory)) return directory
+  const fromHome = relative(homedir(), directory)
+  if (!fromHome) return '~'
+  if (isAbsolute(fromHome) || fromHome === '..' || fromHome.startsWith(`..${sep}`)) return directory
+  return `~${sep}${fromHome}`
 }
 
 function backupPath(userDataPath: string, tabId: string): string {

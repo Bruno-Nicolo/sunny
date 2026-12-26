@@ -5,6 +5,7 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { Monitor, Moon, PanelRight, Plus, Sun, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { isMac, primaryShortcut } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { dragSensors } from '@/lib/dragSensors'
 import type { SessionState } from '../../../../../shared/contracts'
@@ -66,7 +67,12 @@ export function TabBar({
         if (isSortable(source)) onReorder(String(source.id), source.index)
       }}
     >
-      <div className="window-header titlebar-drag relative z-10 flex min-w-0 items-center gap-1 border-b pr-3 pl-[92px]">
+      <div
+        className={cn(
+          'window-header titlebar-drag relative z-10 flex min-w-0 items-center gap-1 border-b pr-3',
+          isMac ? 'pl-[92px]' : 'pl-3'
+        )}
+      >
         <div className="relative flex h-full min-w-0 flex-1">
           <div
             ref={tabStripRef}
@@ -96,7 +102,7 @@ export function TabBar({
                   <Plus />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Open PDF (⌘O)</TooltipContent>
+              <TooltipContent>Open PDF ({primaryShortcut('O')})</TooltipContent>
             </Tooltip>
           </div>
           {hasPreviousTabs && (
@@ -143,7 +149,9 @@ export function TabBar({
               <PanelRight />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{chatOpen ? 'Hide AI chat' : 'Show AI chat'} (⌘L)</TooltipContent>
+          <TooltipContent>
+            {chatOpen ? 'Hide AI chat' : 'Show AI chat'} ({primaryShortcut('L')})
+          </TooltipContent>
         </Tooltip>
       </div>
     </DragDropProvider>

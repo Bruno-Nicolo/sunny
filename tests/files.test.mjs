@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, mkdir, rm, utimes, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { join, parse, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import test, { after } from 'node:test'
 import ts from 'typescript'
@@ -32,9 +32,8 @@ for (const name of [
       .replace("from './pdf-files'", "from './pdf-files.mjs'")
   )
 }
-const { readPdf, statPdf, savePdf, writePdfCopy, deleteBackup } = await import(
-  pathToFileURL(join(modulesPath, 'pdf-files.mjs')).href
-)
+const { readPdf, statPdf, savePdf, writePdfCopy, deleteBackup, displayDirectoryPath } =
+  await import(pathToFileURL(join(modulesPath, 'pdf-files.mjs')).href)
 const {
   createPdfResponse,
   createPdfSource,
@@ -122,13 +121,13 @@ async function fixture(t) {
 }
 
 test('opening a PDF returns a local source and metadata without an IPC byte buffer', async (t) => {
-  const { filePath, directory } = await fixture(t)
+  const { filePath } = await fixture(t)
   const opened = await readPdf(filePath)
   assert.equal(opened.source.kind, 'file')
   assert.equal('data' in opened, false)
   assert.equal(opened.path, filePath)
   assert.equal(opened.name, 'document.pdf')
-  assert.equal(opened.directoryPath, directory)
+  assert.equal(opened.directoryPath, displayDirectoryPath(filePath))
   assert.deepEqual(
     new Uint8Array(await (await createPdfResponse(new Request(opened.source.url))).arrayBuffer()),
     new Uint8Array(original)
@@ -136,6 +135,14 @@ test('opening a PDF returns a local source and metadata without an IPC byte buff
   assert.deepEqual({ size: opened.size, mtimeMs: opened.mtimeMs }, await statPdf(filePath))
   await writeFile(filePath, 'invalid')
   await assert.rejects(readPdf(filePath), /not a valid PDF/)
+})
+
+test('directory labels abbreviate the home folder using the native separator', () => {
+  const home = homedir()
+  assert.equal(displayDirectoryPath(join(home, 'document.pdf')), '~')
+  assert.equal(displayDirectoryPath(join(home, 'PDFs', 'document.pdf')), `~${sep}PDFs`)
+  const root = parse(home).root
+  if (root !== home) assert.equal(displayDirectoryPath(join(root, 'document.pdf')), root)
 })
 
 test('saving preserves the previous PDF as a backup and closing removes it', async (t) => {
